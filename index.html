@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Express</title>
+<style>
+  :root{
+    --bg-base:#0f1220;
+    --bg-glow1:#2a2160;
+    --bg-glow2:#14324a;
+    --panel:#1a1f35; --panel2:#232a45; --panel3:#0e1330;
+    --text:#eef1ff; --text-soft:#c9cff0; --muted:#9aa3c7;
+    --border:#333c66; --border-soft:#2e365a;
+    --accent:#6c5ce7; --accent-soft:#2a2160; --accent-text:#c9c0ff;
+    --ok:#00d084; --bad:#ff5c7a; --gold:#f7d154;
+    --danger-bg:#3a1f2c; --danger-text:#ffb3c4;
+    --canvas-bg:#0a0d1c;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+    --slot-bg:#0e1330;
+    --word-from:#2a2160; --word-to:#1a1f35;
+  }
+  body.theme-light{
+    --bg-base:#f2f4fb;
+    --bg-glow1:#d8d2ff;
+    --bg-glow2:#c5e3ff;
+    --panel:#ffffff; --panel2:#eef1fb; --panel3:#f7f8ff;
+    --text:#1a1f35; --text-soft:#3a4266; --muted:#6b739a;
+    --border:#d0d5ea; --border-soft:#e2e6f4;
+    --accent:#6c5ce7; --accent-soft:#ece8ff; --accent-text:#5a4bd6;
+    --ok:#00a86b; --bad:#e63958; --gold:#d99e00;
+    --danger-bg:#fde2e8; --danger-text:#b81b3a;
+    --canvas-bg:#ffffff;
+    --shadow:0 8px 24px rgba(30,40,90,.12);
+    --slot-bg:#f2f4fb;
+    --word-from:#ece8ff; --word-to:#ffffff;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, var(--bg-glow1) 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, var(--bg-glow2) 0%, transparent 55%),
+      var(--bg-base);
+    color:var(--text); overflow:hidden; overscroll-behavior:none;
+    transition: background .25s, color .25s;}
+  :root{
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  #app{
+    height:100dvh; display:flex; flex-direction:column;
+    padding-top: calc(8px + var(--safe-top) + 6px);
+    padding-bottom: calc(8px + var(--safe-bottom));
+    padding-left: calc(8px + var(--safe-left));
+    padding-right: calc(8px + var(--safe-right));
+    gap:8px;
+  }
+  body.fs-mode #app{ padding-top: calc(14px + var(--safe-top)); }
+
+  .screen{flex:1; display:flex; flex-direction:column; gap:8px; min-height:0;}
+  .hidden{display:none !important;}
+  button{font:inherit; color:var(--text); border:0; border-radius:14px; cursor:pointer;
+    background:var(--panel2); padding:12px 16px; transition:.15s transform,.15s background,color .2s;}
+  button:active{transform:scale(.97);}
+  button.primary{background:linear-gradient(135deg,#7b6cf6,#5a4bd6); color:#fff; box-shadow:var(--shadow); font-weight:700;}
+  button.ghost{background:transparent; border:1px solid var(--border); color:var(--text);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  .row{display:flex; gap:8px; align-items:center;}
+  .grow{flex:1;}
+  .card{background:var(--panel); border-radius:18px; padding:12px; box-shadow:var(--shadow); color:var(--text);}
+  input[type=text]{background:var(--slot-bg); border:1px solid var(--border); color:var(--text);
+    border-radius:10px; padding:10px; font:inherit; width:100%;}
+  .pill{padding:6px 10px; border-radius:999px; background:var(--slot-bg); border:1px solid var(--border); font-size:13px;}
+
+  .topbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .topbar h1{font-size:16px; margin:0; letter-spacing:.3px; color:var(--text);}
+  .lang-group{display:flex; gap:4px; background:var(--slot-bg); padding:4px; border-radius:12px; border:1px solid var(--border);}
+  .lang-group button{padding:6px 8px; border-radius:8px; font-size:12px; background:transparent; color:var(--text-soft);}
+  .lang-group button.active{background:var(--accent); color:#fff;}
+
+  .teams-list{display:flex; flex-direction:column; gap:8px; overflow:auto; flex:1; padding-right:2px;}
+  .team-row{display:flex; gap:8px; align-items:center; background:var(--panel2); border-radius:14px; padding:8px;}
+  .color-dot{width:34px; height:34px; border-radius:50%; border:2px solid rgba(255,255,255,.25); cursor:pointer; flex:none;}
+  body.theme-light .color-dot{border-color:rgba(0,0,0,.15);}
+  .team-row input{flex:1;}
+  .del{background:var(--danger-bg); color:var(--danger-text); padding:8px 10px; border-radius:10px; font-size:13px;}
+  .mode-picker{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .mode-btn{padding:14px; text-align:center; background:var(--panel2); border:2px solid transparent; color:var(--text);}
+  .mode-btn.chosen{border-color:var(--accent); background:var(--accent-soft); color:var(--text);}
+  .mode-btn strong{display:block; font-size:15px; margin-bottom:2px;}
+  .mode-btn small{color:var(--muted); font-size:11px;}
+
+  .mode-summary{
+    background:linear-gradient(135deg, var(--accent-soft), var(--panel2));
+    border:1px solid var(--border);
+    border-radius:14px; padding:12px 14px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .mode-summary .title{
+    font-size:13px; font-weight:800; color:var(--accent-text);
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .mode-summary .desc{
+    font-size:13px; line-height:1.4; color:var(--text);
+  }
+  body.theme-light .mode-summary{
+    background:linear-gradient(135deg,#efeaff,#f7f8ff);
+    border-color:#d8d2ff;
+  }
+
+  .kofi-wrap{
+    display:flex; justify-content:center; align-items:center;
+    min-height:38px;
+  }
+  .kofi-wrap img{max-height:36px;}
+
+  .credits{
+    text-align:center; font-size:11px; color:var(--muted);
+    line-height:1.5; padding:4px 0 0;
+  }
+  .credits a{
+    color:var(--accent-text); text-decoration:none; font-weight:600;
+  }
+  .credits a:hover{text-decoration:underline;}
+
+  .config-row{display:flex; align-items:center; gap:8px; padding:6px 0;}
+  .config-row label{flex:1; font-size:13px; color:var(--text-soft);}
+  .config-row input{width:70px; text-align:center;}
+
+  .team-badge{padding:6px 12px; border-radius:999px; font-weight:700; color:#0b1020;}
+  .slot{font-size:12px; color:var(--muted);}
+  .select-wrap{flex:1; display:flex; flex-direction:column; gap:8px; min-height:0;}
+
+  .pick-indicator{display:flex; align-items:center; gap:10px; background:var(--panel);
+    border-radius:14px; padding:10px 14px; box-shadow:var(--shadow);}
+  .pick-slots{display:flex; gap:8px;}
+  .pick-slot{width:36px; height:46px; border-radius:8px; border:2px dashed var(--border);
+    background:var(--slot-bg); display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:700; color:var(--muted); transition:.2s;}
+  .pick-slot.filled{border-style:solid; border-color:var(--ok);
+    background:var(--ok); color:#fff; box-shadow:0 0 0 3px rgba(0,208,132,.2);}
+  .pick-slot.filled.lvl1{background:#00d084; border-color:#00d084;}
+  .pick-slot.filled.lvl2{background:#f7d154; border-color:#f7d154; color:#1a1000;}
+  .pick-slot.filled.lvl3{background:#ff5c7a; border-color:#ff5c7a; color:#fff;}
+  .pick-slot.filled.custom{background:#c86bff; border-color:#c86bff; color:#fff;}
+  .pick-text{flex:1; font-size:13px; color:var(--text-soft);}
+  .pick-text strong{color:var(--text);}
+
+  .picked-strip{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; font-size:12px; color:var(--muted); min-height:20px;}
+  .picked-strip span{padding:4px 8px; border-radius:8px; background:var(--panel2);}
+  .level-choices{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
+  .level-btn{padding:16px 8px; font-weight:800; display:flex; flex-direction:column; gap:4px; align-items:center;
+    background:var(--panel); border:2px solid transparent; color:var(--text);}
+  .level-btn small{font-weight:400; color:var(--muted); font-size:12px;}
+  .level-btn.custom{border-color:var(--gold);}
+  body.theme-light .level-btn.custom{border-color:#d99e00;}
+
+  .pair{flex:1; display:flex; align-items:center; justify-content:center; gap:12px; min-height:0;}
+  .choice-card{flex:1; max-width:260px; aspect-ratio:3/4; max-height:100%;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    background:linear-gradient(160deg,var(--word-from),var(--word-to)); border-radius:20px;
+    box-shadow:var(--shadow); padding:16px; font-size:clamp(18px,3.5vw,30px); font-weight:800;
+    cursor:pointer; border:2px solid rgba(255,255,255,.08); transition:.15s transform,.15s border-color;
+    color:var(--text);}
+  body.theme-light .choice-card{border-color:rgba(30,40,90,.08);}
+  .choice-card:active{transform:scale(.97);}
+  .choice-card:hover{border-color:rgba(108,92,231,.5);}
+  .choice-card.add{font-size:40px; color:var(--gold);}
+
+  .custom-form{flex:1; display:flex; flex-direction:column; gap:10px; min-height:0; justify-content:center;}
+  .custom-form .info{font-size:13px; color:var(--muted); text-align:center;}
+  .custom-form input{font-size:18px; padding:14px; text-align:center;}
+
+  .play-wrap{flex:1; display:flex; flex-direction:column; gap:8px; min-height:0; position:relative;}
+  .timer-bar{height:10px; background:var(--slot-bg); border-radius:999px; overflow:hidden;}
+  .timer-fill{height:100%; width:100%;
+    background:linear-gradient(90deg,#ff5c7a 0%,#f7d154 50%,#00d084 100%);
+    background-size:100vw 100%;
+    background-position:left center;
+    transition:width .1s linear;
+  }
+  .timer-num{font-variant-numeric:tabular-nums; font-weight:800; font-size:20px; color:var(--text);}
+  .timer-num.urgent{color:var(--bad); animation:pulse .35s infinite alternate;}
+  @keyframes pulse{from{transform:scale(1);}to{transform:scale(1.15);}}
+  .word-card{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; background:linear-gradient(160deg,var(--word-from),var(--word-to)); border-radius:20px;
+    box-shadow:var(--shadow); padding:16px; text-align:center; min-height:0;
+    cursor:pointer; user-select:none; transition:.15s transform; position:relative; color:var(--text);}
+  .word-card:active{transform:scale(.98);}
+  .word-card .word{font-size:clamp(28px,7vw,54px); font-weight:900; letter-spacing:.5px; line-height:1.1;}
+  .word-card .lvl{font-size:13px; color:var(--muted);}
+  .word-card.gone{opacity:.4; filter:grayscale(1);}
+  .word-card.hit{background:linear-gradient(160deg,#0a5c3a,#0a3d2a); border:2px solid var(--ok); color:#fff;}
+  .word-card.miss{background:linear-gradient(160deg,#5c0a1e,#3d0a16); border:2px solid var(--bad); color:#fff;}
+  .word-card.custom{background:linear-gradient(160deg,#4a3a0a,#2a2000); border:2px solid var(--gold); color:#fff;}
+  .word-card.waiting{pointer-events:none;}
+  .word-card .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:4px; border-radius:20px; background:rgba(0,0,0,.55);
+    font-weight:800; font-size:20px; backdrop-filter:blur(2px); color:#fff;}
+  .word-card .overlay small{font-weight:500; font-size:12px; color:#c9cff0;}
+  .hint-tap{font-size:12px; color:var(--muted); margin-top:4px;}
+  .dots{display:flex; gap:6px; justify-content:center;}
+  .dot{width:10px; height:10px; border-radius:50%; background:var(--border);}
+  .dot.done{background:var(--ok);}
+  .dot.miss{background:var(--bad);}
+  .dot.cur{box-shadow:0 0 0 3px rgba(108,92,231,.4);}
+
+  .crazy-wrap{flex:1; display:flex; flex-direction:column; gap:8px; min-height:0;}
+  .crazy-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .crazy-title{font-size:16px; font-weight:900; color:var(--text);}
+  .crazy-sub{font-size:12px; color:var(--muted);}
+  .crazy-box{flex:1; background:var(--panel); border-radius:18px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; min-height:0; padding:8px; overflow:hidden;}
+
+  .draw-word-banner{background:linear-gradient(135deg,#f7d154,#ff9d3d); color:#1a1000;
+    border-radius:14px; padding:10px 14px; text-align:center; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; gap:2px;}
+  .draw-word-banner .label{font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; opacity:.75;}
+  .draw-word-banner .word{font-size:clamp(22px,4.5vw,34px); font-weight:900; line-height:1.1;}
+  .draw-word-banner .lvl{font-size:11px; font-weight:600; opacity:.7;}
+
+  .crazy-timer-wrap{display:flex; flex-direction:column; gap:4px;}
+  .crazy-timer-bar{height:8px; background:var(--slot-bg); border-radius:999px; overflow:hidden;}
+  .crazy-timer-fill{height:100%; width:100%;
+    background:linear-gradient(90deg,#ff5c7a 0%,#f7d154 50%,#00d084 100%);
+    background-size:100vw 100%;
+    background-position:left center;
+    transition:width .1s linear;
+  }
+
+  .draw-canvas-wrap{flex:1; display:flex; align-items:stretch; justify-content:center;
+    min-height:0; overflow:hidden;}
+  #drawCanvas{flex:1; width:100%; min-height:0; background:var(--canvas-bg); border-radius:12px;
+    touch-action:none; cursor:crosshair; display:block;}
+  .draw-tools{display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;
+    flex-shrink:0;}
+  .draw-tools .colors{display:flex; gap:4px;}
+  .swatch{width:26px; height:26px; border-radius:50%; border:2px solid rgba(255,255,255,.15); cursor:pointer;}
+  body.theme-light .swatch{border-color:rgba(0,0,0,.15);}
+  .swatch.active{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent);}
+  .pen-btn{padding:6px 10px; font-size:12px; border-radius:8px; background:var(--panel2); color:var(--text);}
+  .pen-btn.active{background:var(--accent); color:#fff;}
+
+  .mimic-layout{flex:1; display:flex; flex-direction:column; min-height:0; gap:8px;}
+  .mimic-canvas-wrap{flex:1; display:flex; align-items:center; justify-content:center;
+    background:var(--canvas-bg); border-radius:14px; overflow:hidden; min-height:0; padding:4px;}
+  #mimicCanvas{max-width:100%; max-height:100%; object-fit:contain; border-radius:10px;}
+  .mimic-info{text-align:center; font-size:13px; color:var(--muted); flex-shrink:0;}
+  .mimic-guess-btn{width:100%; padding:20px; font-size:20px; font-weight:900;
+    background:linear-gradient(135deg,#00d084,#00a86b); color:#fff; box-shadow:var(--shadow);
+    border-radius:16px; letter-spacing:.3px; flex-shrink:0;}
+  .mimic-guess-btn:active{transform:scale(.98);}
+
+  .big-action{display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; flex:1; text-align:center; padding:16px;}
+  .big-action .huge{font-size:clamp(26px,6vw,46px); font-weight:900; line-height:1.1; color:var(--text);}
+  .big-action .info{font-size:14px; color:var(--muted); max-width:520px;}
+  .big-action button{padding:16px 28px; font-size:16px; font-weight:800;}
+
+  .pre-draw{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; text-align:center; padding:16px;}
+  .pre-draw .word-card-big{
+    background:linear-gradient(135deg,#f7d154,#ff9d3d); color:#1a1000;
+    border-radius:22px; padding:24px 32px; min-width:min(80vw,360px);
+    box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px;
+  }
+  .pre-draw .word-card-big .label{font-size:12px; font-weight:800; letter-spacing:1px;
+    text-transform:uppercase; opacity:.7;}
+  .pre-draw .word-card-big .word{font-size:clamp(30px,8vw,56px); font-weight:900; line-height:1.1;}
+  .pre-draw .word-card-big .lvl{font-size:12px; font-weight:700; opacity:.7;}
+
+  .verify-wrap{flex:1; display:flex; flex-direction:column; min-height:0; gap:10px;}
+  .verify-head{text-align:center;}
+  .verify-head .huge{font-size:clamp(22px,5vw,34px); font-weight:900; margin:0; color:var(--text);}
+  .verify-head .sub{font-size:13px; color:var(--muted);}
+  .verify-word{
+    background:linear-gradient(135deg,#f7d154,#ff9d3d); color:#1a1000;
+    border-radius:14px; padding:10px 16px; font-size:clamp(20px,4.5vw,28px);
+    font-weight:900; text-align:center; flex-shrink:0;
+  }
+  .verify-canvas-wrap{flex:1; display:flex; align-items:center; justify-content:center;
+    background:var(--canvas-bg); border-radius:14px; overflow:hidden; min-height:0; padding:4px;}
+  #verifyCanvas{max-width:100%; max-height:100%; object-fit:contain; border-radius:10px;}
+  .verify-actions{display:flex; gap:8px; flex-shrink:0;}
+  .verify-actions button{flex:1; padding:16px; font-weight:800; font-size:15px;}
+  .verify-actions .btn-miss{background:var(--danger-bg); color:var(--danger-text);}
+  .verify-actions .btn-ok{background:linear-gradient(135deg,#00d084,#00a86b); color:#fff;}
+
+  .reveal-points-list{display:flex; flex-direction:column; gap:6px; width:100%; max-width:360px; margin-top:4px;}
+  .reveal-row{display:flex; align-items:center; gap:10px; background:var(--panel2);
+    border-radius:12px; padding:10px 12px;}
+  .reveal-row .role{font-size:12px; color:var(--muted); width:70px; text-align:left;}
+  .reveal-row .name{flex:1; text-align:left; font-weight:700; color:var(--text);}
+  .reveal-row .pts{font-weight:900; font-size:16px; color:var(--ok);}
+  .reveal-row.zero .pts{color:var(--muted);}
+
+  .score-list{display:flex; flex-direction:column; gap:8px; overflow:auto; flex:1;}
+  .score-item{display:flex; align-items:center; gap:10px; background:var(--panel2); border-radius:14px; padding:12px;}
+  .score-item .name{flex:1; font-weight:700; color:var(--text);}
+  .score-item .rnd{color:var(--muted); font-size:13px; min-width:60px; text-align:right;}
+  .score-item .total{font-weight:900; font-size:18px; color:var(--text); min-width:50px; text-align:right;}
+  .score-item .total .unit{font-size:11px; color:var(--muted); margin-left:2px;}
+  .big-title{font-size:22px; font-weight:900; text-align:center; margin:4px 0; color:var(--text);}
+
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center;
+    padding:16px; z-index:80; backdrop-filter:blur(3px); padding-top: calc(16px + var(--safe-top));}
+  .modal.hidden{display:none;}
+  .modal-box{background:var(--panel); border-radius:20px; max-width:640px; width:100%; max-height:85dvh;
+    display:flex; flex-direction:column; box-shadow:var(--shadow); overflow:hidden; color:var(--text);}
+  .modal-head{display:flex; align-items:center; gap:8px; padding:14px 16px; border-bottom:1px solid var(--border-soft);}
+  .modal-head h2{font-size:18px; margin:0; flex:1;}
+  .modal-body{padding:16px; overflow:auto; font-size:14px; line-height:1.5;}
+  .modal-body h3{margin:14px 0 6px; font-size:15px; color:var(--accent);}
+  .modal-body h3:first-child{margin-top:0;}
+  .modal-body ul{margin:6px 0; padding-left:20px;}
+  .modal-body li{margin:4px 0;}
+  .modal-foot{padding:12px 16px; border-top:1px solid var(--border-soft); display:flex; justify-content:flex-end; gap:8px;}
+  .info-btn{background:var(--accent-soft); border:1px solid rgba(108,92,231,.4); color:var(--accent-text);
+    padding:8px 12px; font-size:13px; border-radius:10px; font-weight:700;}
+
+  .fs-btn,.theme-btn,.menu-btn{background:var(--accent-soft); border:1px solid rgba(108,92,231,.4); color:var(--accent-text);
+    padding:8px 12px; font-size:15px; border-radius:10px; min-width:42px;}
+  .fs-btn:hover,.theme-btn:hover,.menu-btn:hover{filter:brightness(1.1);}
+
+  .toast{position:fixed; left:50%; top:12px; transform:translateX(-50%);
+    background:var(--panel); border:1px solid var(--border); padding:10px 16px; border-radius:999px;
+    font-size:13px; opacity:0; pointer-events:none; transition:.2s; z-index:90; color:var(--text);
+    box-shadow:var(--shadow);}
+  .toast.show{opacity:1;}
+
+  .confirm-actions{display:flex; gap:8px; width:100%; justify-content:center; padding:0 16px 16px;}
+  .confirm-actions button{flex:1; max-width:200px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= SETUP ================= -->
+  <div id="screen-setup" class="screen">
+    <div class="topbar">
+      <h1 data-i18n="appTitle">🎭 Express</h1>
+      <div class="grow"></div>
+      <button class="theme-btn" id="themeBtn" title="Tema">🌙</button>
+      <button class="fs-btn" id="fsBtn" title="Pantalla completa">⛶</button>
+      <div class="lang-group" id="appLang"></div>
+    </div>
+
+    <div class="card" style="display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; overflow:auto;">
+      <div>
+        <strong data-i18n="modeLabel">Mode de joc</strong>
+        <div class="mode-picker" id="modePicker" style="margin-top:8px;">
+          <button class="mode-btn" data-mode="classic">
+            <strong data-i18n="modeClassic">🎭 Express Classic</strong>
+            <small data-i18n="modeClassicInfo">Mímica per equips (cartes)</small>
+          </button>
+          <button class="mode-btn" data-mode="crazy">
+            <strong data-i18n="modeCrazy">📱 Express Phone</strong>
+            <small data-i18n="modeCrazyInfo">Dibuix + mímica en cadena</small>
+          </button>
+        </div>
+      </div>
+
+      <div id="setupTeamsBlock">
+        <div class="row">
+          <strong data-i18n="teams">Equips</strong>
+          <div class="grow"></div>
+          <button class="ghost" id="addTeam">+ <span data-i18n="addTeam">Afegir</span></button>
+        </div>
+        <div class="teams-list" id="teamsList"></div>
+      </div>
+
+      <div id="setupCrazyBlock" class="hidden">
+        <div class="row">
+          <strong data-i18n="players">Jugadors</strong>
+          <div class="grow"></div>
+          <button class="ghost" id="addPlayer">+ <span data-i18n="addPlayer">Afegir jugador</span></button>
+        </div>
+        <div class="teams-list" id="playersList"></div>
+        <div class="slot" data-i18n="crazyMinPlayers" style="text-align:center; margin-top:6px;">
+          Calen almenys 3 jugadors o equips. Es juga per torns individuals.
+        </div>
+      </div>
+
+      <div style="background:var(--panel3); border-radius:14px; padding:8px 12px;">
+        <strong style="font-size:13px;" data-i18n="configTitle">⚙️ Configuració</strong>
+        <div class="config-row">
+          <label data-i18n="roundsLabel">Rondes</label>
+          <input type="text" id="roundsInput" value="3" style="width:70px;">
+        </div>
+        <div class="config-row" id="rowClassicTime">
+          <label data-i18n="cfgCardTime">Temps per carta (s)</label>
+          <input type="text" id="cardTimeInput" value="10">
+        </div>
+        <div class="config-row hidden" id="rowDrawTime">
+          <label data-i18n="cfgDrawTime">Temps de dibuix (s)</label>
+          <input type="text" id="drawTimeInput" value="15">
+        </div>
+        <div class="config-row hidden" id="rowMimicTime">
+          <label data-i18n="cfgMimicTime">Temps de mímica (s)</label>
+          <input type="text" id="mimicTimeInput" value="10">
+        </div>
+      </div>
+
+      <div class="mode-summary" id="modeSummary">
+        <div class="title" id="modeSummaryTitle">—</div>
+        <div class="desc" id="modeSummaryDesc">—</div>
+      </div>
+
+      <button class="info-btn" id="infoBtn" data-i18n="howToPlay">❓ Com es juga (detalls)</button>
+
+      <!-- Ko-fi widget (estàtic, s'executa amb la pàgina) -->
+      <div class="kofi-wrap" id="kofiWrap">
+        <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script>
+        <script type='text/javascript'>kofiwidget2.init('Buy me a coffee', '#0fd4b3', 'Y1F32C81VA');kofiwidget2.draw();</script>
+      </div>
+
+      <!-- Crèdits -->
+      <div class="credits">
+        Creat per <a href="https://github.com/regorllm/express" target="_blank" rel="noopener noreferrer">regorllm</a>
+        · <a href="https://github.com/regorllm/express" target="_blank" rel="noopener noreferrer">github.com/regorllm/express</a>
+      </div>
+
+      <div class="row">
+        <div class="grow"></div>
+        <button class="primary" id="startBtn" data-i18n="startGame">Començar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SELECT CARDS ================= -->
+  <div id="screen-select" class="screen hidden">
+    <div class="topbar">
+      <button class="menu-btn" id="menuFromSelect" title="Menú">☰</button>
+      <div class="team-badge" id="selTeamBadge">Equip</div>
+      <div class="slot" id="selRoundLabel"></div>
+      <div class="grow"></div>
+      <div class="lang-group" id="cardLang"></div>
+    </div>
+
+    <div class="select-wrap">
+      <div class="pick-indicator">
+        <div class="pick-slots" id="pickSlots">
+          <div class="pick-slot">1</div>
+          <div class="pick-slot">2</div>
+          <div class="pick-slot">3</div>
+        </div>
+        <div class="pick-text" id="pickText"></div>
+      </div>
+
+      <div id="phaseLevel">
+        <div class="slot" id="phaseTitle" style="text-align:center; margin-bottom:8px;"></div>
+        <div class="level-choices" id="levelChoices"></div>
+      </div>
+
+      <div id="phaseCards" class="hidden" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <div class="slot" id="phaseCardsTitle" style="text-align:center; margin-bottom:4px;"></div>
+        <div class="pair" id="pairBox"></div>
+        <div class="row" style="margin-top:4px;">
+          <button class="ghost" id="backToLevels" data-i18n="back">← Enrere</button>
+        </div>
+      </div>
+
+      <div id="phaseCustom" class="hidden" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <div class="slot" id="phaseCustomTitle" style="text-align:center; margin-bottom:4px;"></div>
+        <div class="custom-form">
+          <div class="info" data-i18n="customInfo">Els rivals escriuen la paraula que l'equip ha de fer. Val 3 punts.</div>
+          <input type="text" id="customInput" maxlength="40" placeholder="">
+          <div class="row">
+            <button class="ghost" id="backToLevels2" data-i18n="back">← Enrere</button>
+            <div class="grow"></div>
+            <button class="primary" id="addCustomBtn" data-i18n="addCustom">Afegir</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="picked-strip" id="pickedStrip"></div>
+      <div class="row">
+        <div class="grow"></div>
+        <button class="primary" id="playBtn" disabled data-i18n="play">▶ Jugar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PLAY ================= -->
+  <div id="screen-play" class="screen hidden">
+    <div class="topbar">
+      <button class="menu-btn" id="menuFromPlay" title="Menú">☰</button>
+      <div class="team-badge" id="playTeamBadge">Equip</div>
+      <div class="grow"></div>
+      <div class="timer-num" id="timerNum">10</div>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="play-wrap">
+      <div class="word-card" id="wordCard">
+        <div class="lvl" id="wordLvl"></div>
+        <div class="word" id="wordText">—</div>
+        <div class="hint-tap" data-i18n="tapHint">Toca la carta si l'encerten</div>
+      </div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+
+  <!-- ================= CRAZY ================= -->
+  <div id="screen-crazy-pass" class="screen hidden">
+    <div class="crazy-wrap">
+      <div class="topbar">
+        <button class="menu-btn" id="menuFromCrazy" title="Menú">☰</button>
+        <div class="grow"></div>
+      </div>
+      <div class="big-action">
+        <div class="crazy-sub" id="crazyPassRound"></div>
+        <div class="huge" id="crazyPassWho">—</div>
+        <div class="info" id="crazyPassInfo"></div>
+        <button class="primary" id="crazyPassBtn" data-i18n="imReady">Som-hi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-crazy-predraw" class="screen hidden">
+    <div class="pre-draw">
+      <div class="crazy-sub" id="preDrawRound"></div>
+      <div class="crazy-title" id="preDrawWho" style="font-size:20px;">—</div>
+      <div class="slot" id="preDrawLangLabel" style="margin-top:4px;">Idioma de la paraula</div>
+      <div class="lang-group" id="preDrawLang" style="background:var(--slot-bg); padding:6px;"></div>
+      <div class="word-card-big">
+        <div class="label" data-i18n="drawWordLabel">Has de dibuixar:</div>
+        <div class="word" id="preDrawWord">—</div>
+        <div class="lvl" id="preDrawLvl"></div>
+      </div>
+      <button class="primary" id="preDrawStartBtn" data-i18n="startDrawing">▶ Comença a dibuixar</button>
+    </div>
+  </div>
+
+  <div id="screen-crazy-draw" class="screen hidden">
+    <div class="crazy-wrap">
+      <div class="crazy-head">
+        <button class="menu-btn" id="menuFromDraw" title="Menú">☰</button>
+        <div class="crazy-title" data-i18n="drawPhase">✏️ Fase de dibuix</div>
+        <div class="grow"></div>
+        <div class="timer-num" id="drawTimerNum">15</div>
+      </div>
+      <div class="crazy-timer-wrap">
+        <div class="crazy-timer-bar"><div class="crazy-timer-fill" id="drawTimerFill"></div></div>
+      </div>
+
+      <div class="draw-word-banner" id="drawWordBanner">
+        <div class="label" data-i18n="drawWordLabel">Has de dibuixar:</div>
+        <div class="word" id="drawWordText">—</div>
+        <div class="lvl" id="drawWordLvl"></div>
+      </div>
+
+      <div class="crazy-box">
+        <div class="draw-canvas-wrap">
+          <canvas id="drawCanvas"></canvas>
+        </div>
+        <div class="draw-tools">
+          <div class="colors" id="colorRow"></div>
+          <div class="grow"></div>
+          <button class="pen-btn" id="eraserBtn" data-i18n="eraser">Goma</button>
+          <button class="pen-btn" id="clearBtn" data-i18n="clear">Esborrar</button>
+          <button class="primary" id="drawDoneBtn" data-i18n="done">Fet!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-crazy-mimic-intro" class="screen hidden">
+    <div class="crazy-wrap">
+      <div class="topbar">
+        <button class="menu-btn" id="menuFromMimicIntro" title="Menú">☰</button>
+        <div class="grow"></div>
+      </div>
+      <div class="big-action">
+        <div class="crazy-sub" id="mimicIntroRound"></div>
+        <div class="huge" id="mimicIntroWho">—</div>
+        <div class="info" id="mimicIntroInfo"></div>
+        <button class="primary" id="mimicStartBtn" data-i18n="startMimic">▶ Comença la mímica</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-crazy-mimic" class="screen hidden">
+    <div class="crazy-wrap">
+      <div class="crazy-head">
+        <button class="menu-btn" id="menuFromMimic" title="Menú">☰</button>
+        <div class="crazy-title" data-i18n="mimicPhase">🤸 Fase de mímica</div>
+        <div class="grow"></div>
+        <div class="mimic-timer" id="mimicTimerNum">10</div>
+      </div>
+      <div class="crazy-timer-wrap">
+        <div class="crazy-timer-bar"><div class="crazy-timer-fill" id="mimicTimerFill"></div></div>
+      </div>
+      <div class="crazy-box">
+        <div class="mimic-layout">
+          <div class="mimic-canvas-wrap">
+            <canvas id="mimicCanvas"></canvas>
+          </div>
+          <div class="mimic-info" id="mimicWho"></div>
+          <button class="mimic-guess-btn" id="mimicGuessBtn" data-i18n="guessBtn">✅ Ho han endevinat!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-crazy-verify" class="screen hidden">
+    <div class="verify-wrap">
+      <div class="topbar">
+        <button class="menu-btn" id="menuFromVerify" title="Menú">☰</button>
+        <div class="grow"></div>
+      </div>
+      <div class="verify-head">
+        <div class="crazy-sub" id="verifyRound"></div>
+        <div class="huge" id="verifyTitle">—</div>
+        <div class="sub" id="verifyWho"></div>
+      </div>
+      <div class="verify-word" id="verifyWord">—</div>
+      <div class="verify-canvas-wrap">
+        <canvas id="verifyCanvas"></canvas>
+      </div>
+      <div class="verify-actions">
+        <button class="btn-miss" id="verifyMissBtn" data-i18n="verifyMiss">❌ No ho han encertat</button>
+        <button class="btn-ok" id="verifyOkBtn" data-i18n="verifyOk">✅ Ho han encertat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-crazy-reveal" class="screen hidden">
+    <div class="crazy-wrap">
+      <div class="topbar">
+        <button class="menu-btn" id="menuFromReveal" title="Menú">☰</button>
+        <div class="grow"></div>
+      </div>
+      <div class="big-action">
+        <div class="crazy-sub" id="revealTitle"></div>
+        <div class="huge" id="revealWord">—</div>
+        <div class="info" id="revealMsg"></div>
+        <div class="reveal-points-list" id="revealPointsList"></div>
+        <button class="primary" id="revealNextBtn" data-i18n="nextTurn">Següent torn</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ROUND END / GAME END ================= -->
+  <div id="screen-round" class="screen hidden">
+    <div class="topbar">
+      <button class="menu-btn" id="menuFromRound" title="Menú">☰</button>
+      <div class="grow"></div>
+    </div>
+    <div class="big-title" data-i18n="roundEnd">Fi de ronda</div>
+    <div class="score-list" id="roundScores"></div>
+    <button class="primary" id="nextRoundBtn" data-i18n="next">Següent</button>
+  </div>
+
+  <div id="screen-end" class="screen hidden">
+    <div class="topbar">
+      <button class="menu-btn" id="menuFromEnd" title="Menú">☰</button>
+      <div class="grow"></div>
+    </div>
+    <div class="big-title" data-i18n="gameEnd">Fi del joc</div>
+    <div class="score-list" id="finalScores"></div>
+    <button class="primary" id="restartBtn" data-i18n="restart">Tornar a jugar</button>
+  </div>
+
+</div>
+
+<!-- Instructions modal -->
+<div class="modal hidden" id="infoModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="infoTitle" data-i18n="howToPlay">Com es juga</h2>
+      <button class="ghost" id="infoClose" style="padding:6px 10px;">✕</button>
+    </div>
+    <div class="modal-body" id="infoBody"></div>
+    <div class="modal-foot">
+      <button class="primary" id="infoCloseBtn" data-i18n="close">Tancar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal (per tornar al menú) -->
+<div class="modal hidden" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="confirmTitle">—</h2>
+    </div>
+    <div class="modal-body" id="confirmBody"></div>
+    <div class="confirm-actions">
+      <button class="ghost" id="confirmCancel" data-i18n="cancel">Cancel·lar</button>
+      <button class="primary" id="confirmOk" data-i18n="confirmYes">Sí, tornar al menú</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   DATA: 60 paraules per nivell
+   ========================================================= */
+const WORDS = {
+  1: [
+    {ca:"gos", es:"perro", en:"dog"},{ca:"gat", es:"gato", en:"cat"},{ca:"sol", es:"sol", en:"sun"},
+    {ca:"pluja", es:"lluvia", en:"rain"},{ca:"cotxe", es:"coche", en:"car"},{ca:"casa", es:"casa", en:"house"},
+    {ca:"arbre", es:"árbol", en:"tree"},{ca:"flor", es:"flor", en:"flower"},{ca:"llit", es:"cama", en:"bed"},
+    {ca:"porta", es:"puerta", en:"door"},{ca:"peu", es:"pie", en:"foot"},{ca:"mà", es:"mano", en:"hand"},
+    {ca:"ull", es:"ojo", en:"eye"},{ca:"nas", es:"nariz", en:"nose"},{ca:"barret", es:"sombrero", en:"hat"},
+    {ca:"rellotge", es:"reloj", en:"clock"},{ca:"pilota", es:"pelota", en:"ball"},{ca:"peix", es:"pez", en:"fish"},
+    {ca:"ocell", es:"pájaro", en:"bird"},{ca:"lluna", es:"luna", en:"moon"},{ca:"estrella", es:"estrella", en:"star"},
+    {ca:"foc", es:"fuego", en:"fire"},{ca:"aigua", es:"agua", en:"water"},{ca:"plàtan", es:"plátano", en:"banana"},
+    {ca:"poma", es:"manzana", en:"apple"},{ca:"cadira", es:"silla", en:"chair"},{ca:"taula", es:"mesa", en:"table"},
+    {ca:"llibret", es:"libro", en:"book"},{ca:"telèfon", es:"teléfono", en:"phone"},{ca:"clau", es:"llave", en:"key"},
+    {ca:"llapis", es:"lápiz", en:"pencil"},{ca:"paper", es:"papel", en:"paper"},{ca:"got", es:"vaso", en:"glass"},
+    {ca:"cullera", es:"cuchara", en:"spoon"},{ca:"ganivet", es:"cuchillo", en:"knife"},{ca:"plat", es:"plato", en:"plate"},
+    {ca:"sabata", es:"zapato", en:"shoe"},{ca:"mitjó", es:"calcetín", en:"sock"},{ca:"camisa", es:"camisa", en:"shirt"},
+    {ca:"pantalons", es:"pantalones", en:"trousers"},{ca:"abric", es:"abrigo", en:"coat"},{ca:"bufanda", es:"bufanda", en:"scarf"},
+    {ca:"guants", es:"guantes", en:"gloves"},{ca:"ulleres", es:"gafas", en:"glasses"},{ca:"paraigua", es:"paraguas", en:"umbrella"},
+    {ca:"motxilla", es:"mochila", en:"backpack"},{ca:"maleta", es:"maleta", en:"suitcase"},{ca:"diners", es:"dinero", en:"money"},
+    {ca:"targeta", es:"tarjeta", en:"card"},{ca:"carta", es:"carta", en:"letter"},{ca:"diari", es:"periódico", en:"newspaper"},
+    {ca:"revista", es:"revista", en:"magazine"},{ca:"ràdio", es:"radio", en:"radio"},{ca:"televisió", es:"televisión", en:"television"},
+    {ca:"ordinador", es:"ordenador", en:"computer"},{ca:"pantalla", es:"pantalla", en:"screen"},{ca:"teclat", es:"teclado", en:"keyboard"},
+    {ca:"ratolí", es:"ratón", en:"mouse"},{ca:"llum", es:"luz", en:"light"}
+  ],
+  2: [
+    {ca:"cuinar", es:"cocinar", en:"cooking"},{ca:"nedar", es:"nadar", en:"swimming"},{ca:"dormir", es:"dormir", en:"sleeping"},
+    {ca:"cantar", es:"cantar", en:"singing"},{ca:"ballar", es:"bailar", en:"dancing"},{ca:"plorar", es:"llorar", en:"crying"},
+    {ca:"riure", es:"reír", en:"laughing"},{ca:"correr", es:"correr", en:"running"},{ca:"escriure", es:"escribir", en:"writing"},
+    {ca:"pintar", es:"pintar", en:"painting"},{ca:"escombrar", es:"barrer", en:"sweeping"},{ca:"rentar plats", es:"fregar platos", en:"washing dishes"},
+    {ca:"fer fotos", es:"hacer fotos", en:"taking photos"},{ca:"tocar la guitarra", es:"tocar la guitarra", en:"playing guitar"},
+    {ca:"rentar-se les dents", es:"cepillarse los dientes", en:"brushing teeth"},{ca:"muntar a cavall", es:"montar a caballo", en:"horse riding"},
+    {ca:"fer malabars", es:"hacer malabares", en:"juggling"},{ca:"pescar", es:"pescar", en:"fishing"},
+    {ca:"jugar a bàsquet", es:"jugar a baloncesto", en:"playing basketball"},{ca:"fer surf", es:"hacer surf", en:"surfing"},
+    {ca:"trucar per telèfon", es:"llamar por teléfono", en:"phone call"},{ca:"obrir un regal", es:"abrir un regalo", en:"opening a gift"},
+    {ca:"caure", es:"caerse", en:"falling"},{ca:"empènyer", es:"empujar", en:"pushing"},{ca:"estirar-se", es:"estirarse", en:"stretching"},
+    {ca:"fer un petó", es:"dar un beso", en:"kissing"},{ca:"dutxar-se", es:"ducharse", en:"showering"},{ca:"fer la bugada", es:"lavar la ropa", en:"doing laundry"},
+    {ca:"buscar bolets", es:"buscar setas", en:"mushroom picking"},{ca:"fer cua", es:"hacer cola", en:"queueing"},
+    {ca:"saltar a corda", es:"saltar a la comba", en:"jumping rope"},{ca:"fer flexions", es:"hacer flexiones", en:"push-ups"},
+    {ca:"jugar a futbol", es:"jugar al fútbol", en:"playing football"},{ca:"jugar a tennis", es:"jugar al tenis", en:"playing tennis"},
+    {ca:"jugar a escacs", es:"jugar al ajedrez", en:"playing chess"},{ca:"fer un pastís", es:"hacer un pastel", en:"baking a cake"},
+    {ca:"fregar el terra", es:"fregar el suelo", en:"mopping the floor"},{ca:"fer el llit", es:"hacer la cama", en:"making the bed"},
+    {ca:"regar les plantes", es:"regar las plantas", en:"watering plants"},{ca:"passejar el gos", es:"pasear al perro", en:"walking the dog"},
+    {ca:"rentar el cotxe", es:"lavar el coche", en:"washing the car"},{ca:"agafar l'autobús", es:"coger el autobús", en:"taking the bus"},
+    {ca:"fer cua al supermercat", es:"hacer cola en el supermercado", en:"queueing at the supermarket"},{ca:"pujar les escales", es:"subir las escaleras", en:"climbing stairs"},
+    {ca:"obrir una porta", es:"abrir una puerta", en:"opening a door"},{ca:"tancar la finestra", es:"cerrar una ventana", en:"closing a window"},
+    {ca:"encendre un llum", es:"encender una luz", en:"turning on a light"},{ca:"apagar el foc", es:"apagar el fuego", en:"putting out a fire"},
+    {ca:"fer un petó de comiat", es:"despedirse con un beso", en:"saying goodbye with a kiss"},{ca:"fer una abraçada", es:"dar un abrazo", en:"hugging"},
+    {ca:"fer l'ullet", es:"guiñar el ojo", en:"winking"},{ca:"fer ganyotes", es:"hacer muecas", en:"making faces"},
+    {ca:"esternudar", es:"estornudar", en:"sneezing"},{ca:"badallar", es:"bostezar", en:"yawning"},
+    {ca:"tossir", es:"toser", en:"coughing"},{ca:"riure molt", es:"reír mucho", en:"laughing hard"},
+    {ca:"fer una trucada", es:"hacer una llamada", en:"making a call"},{ca:"enviar un missatge", es:"enviar un mensaje", en:"sending a message"},
+    {ca:"fer una selfie", es:"hacerse una selfie", en:"taking a selfie"},{ca:"dibuixar un quadre", es:"dibujar un cuadro", en:"drawing a picture"},
+    {ca:"tallar paper", es:"cortar papel", en:"cutting paper"}
+  ],
+  3: [
+    {ca:"astronauta", es:"astronauta", en:"astronaut"},{ca:"volcà", es:"volcán", en:"volcano"},{ca:"hipopòtam", es:"hipopótamo", en:"hippopotamus"},
+    {ca:"girafa", es:"jirafa", en:"giraffe"},{ca:"paraigua", es:"paraguas", en:"umbrella"},{ca:"telescopi", es:"telescopio", en:"telescope"},
+    {ca:"escala", es:"escalera", en:"ladder"},{ca:"micròfon", es:"micrófono", en:"microphone"},{ca:"piano", es:"piano", en:"piano"},
+    {ca:"helicòpter", es:"helicóptero", en:"helicopter"},{ca:"tramvia", es:"tranvía", en:"tram"},{ca:"semàfor", es:"semáforo", en:"traffic light"},
+    {ca:"xarxa", es:"red", en:"net"},{ca:"forquilla", es:"tenedor", en:"fork"},{ca:"espelma", es:"vela", en:"candle"},
+    {ca:"mitjó", es:"calcetín", en:"sock"},{ca:"papallona", es:"mariposa", en:"butterfly"},{ca:"caragol", es:"caracol", en:"snail"},
+    {ca:"pingüí", es:"pingüino", en:"penguin"},{ca:"castell de sorra", es:"castillo de arena", en:"sandcastle"},{ca:"muntanya russa", es:"montaña rusa", en:"roller coaster"},
+    {ca:"aquari", es:"acuario", en:"aquarium"},{ca:"barbacoa", es:"barbacoa", en:"barbecue"},{ca:"maleta", es:"maleta", en:"suitcase"},
+    {ca:"gronxador", es:"columpio", en:"swing"},{ca:"trencaclosques", es:"rompecabezas", en:"puzzle"},{ca:"bústia", es:"buzón", en:"mailbox"},
+    {ca:"ascensor", es:"ascensor", en:"elevator"},{ca:"farmàcia", es:"farmacia", en:"pharmacy"},{ca:"dentista", es:"dentista", en:"dentist"},
+    {ca:"veterinari", es:"veterinario", en:"vet"},{ca:"bomber", es:"bombero", en:"firefighter"},{ca:"policia", es:"policía", en:"police officer"},
+    {ca:"cuiner", es:"cocinero", en:"chef"},{ca:"carter", es:"cartero", en:"postman"},{ca:"mestre", es:"maestro", en:"teacher"},
+    {ca:"metge", es:"médico", en:"doctor"},{ca:"pilot", es:"piloto", en:"pilot"},{ca:"astronauta espacial", es:"astronauta espacial", en:"space astronaut"},
+    {ca:"paracaigudes", es:"paracaídas", en:"parachute"},{ca:"submarí", es:"submarino", en:"submarine"},{ca:"telescopi espacial", es:"telescopio espacial", en:"space telescope"},
+    {ca:"castell medieval", es:"castillo medieval", en:"medieval castle"},{ca:"drac", es:"dragón", en:"dragon"},{ca:"fantasma", es:"fantasma", en:"ghost"},
+    {ca:"mòmia", es:"momía", en:"mummy"},{ca:"vampir", es:"vampiro", en:"vampire"},{ca:"pirata", es:"pirata", en:"pirate"},
+    {ca:"tresor", es:"tesoro", en:"treasure"},{ca:"mapa del tresor", es:"mapa del tesoro", en:"treasure map"},{ca:"robot", es:"robot", en:"robot"},
+    {ca:"extraterrestre", es:"extraterrestre", en:"alien"},{ca:"coet", es:"cohete", en:"rocket"},{ca:"planeta", es:"planeta", en:"planet"},
+    {ca:"galàxia", es:"galaxia", en:"galaxy"},{ca:"dinosaure", es:"dinosaurio", en:"dinosaur"},{ca:"mamut", es:"mamut", en:"mammoth"},
+    {ca:"esfinx", es:"esfinge", en:"sphinx"},{ca:"piràmide", es:"pirámide", en:"pyramid"},{ca:"cascada", es:"cascada", en:"waterfall"}
+  ]
+};
+
+/* =========================================================
+   I18N
+   ========================================================= */
+const I18N = {
+  ca:{
+    appTitle:"🎭 Express", teams:"Equips", addTeam:"Afegir", startGame:"Començar",
+    roundsLabel:"Rondes", play:"▶ Jugar",
+    roundEnd:"Fi de ronda", next:"Següent ronda", gameEnd:"Fi del joc", restart:"Tornar a jugar",
+    teamName:"Equip", selected:"seleccionades",
+    lvl1:"Fàcil (1 pt)", lvl2:"Mitjà (2 pts)", lvl3:"Difícil (3 pts)", lvlC:"Personalitzat (3 pts)",
+    turnOf:"Torn de", round:"Ronda", pts:"pts",
+    needThree:"Selecciona exactament 3 cartes", winner:"Guanyador", tie:"Empat!",
+    appLang:"Idioma app", cardLang:"Idioma cartes",
+    chooseLevel:"Tria un nivell", chooseCard:"Tria una carta", back:"← Enrere",
+    tapHint:"Toca la carta si l'encerten",
+    nextIn:"Següent en", ready:"Preparat!",
+    customInfo:"Els rivals escriuen la paraula que l'equip ha de fer. Val 3 punts.",
+    customPlaceholder:"Escriu la paraula…", addCustom:"Afegir", customTitle:"Paraula personalitzada",
+    customEmpty:"Escriu una paraula",
+    modeLabel:"Mode de joc",
+    modeClassic:"🎭 Express Classic", modeClassicInfo:"Mímica per equips (cartes)",
+    modeCrazy:"📱 Express Phone", modeCrazyInfo:"Dibuix + mímica en cadena",
+    summaryClassicTitle:"Com funciona Express Classic",
+    summaryClassicDesc:"Per equips. Cada torn l'equip tria 3 cartes (fàcil, mitjà o difícil) i un jugador fa la mímica mentre la resta endevina. Punts: 1, 2 o 3 segons el nivell.",
+    summaryCrazyTitle:"Com funciona Express Phone",
+    summaryCrazyDesc:"Per a 3+ jugadors. Un dibuixa una paraula secreta, el següent fa la mímica del dibuix i el tercer intenta endevinar-la. Si l'encerten: +3 al que endevina, +2 al de la mímica, +1 al que dibuixa.",
+    players:"Jugadors", addPlayer:"Afegir jugador",
+    crazyMinPlayers:"Calen almenys 3 jugadors o equips. Es juga per torns individuals.",
+    imReady:"Som-hi",
+    drawPhase:"✏️ Fase de dibuix", mimicPhase:"🤸 Fase de mímica",
+    eraser:"Goma", clear:"Esborrar", done:"Fet!",
+    guessBtn:"✅ Ho han endevinat!",
+    nextTurn:"Següent torn",
+    passTitle:"Passa el mòbil a…",
+    drawInfo:"Dibuixa aquesta paraula en secret. Els altres no han de mirar!",
+    drawWordLabel:"Has de dibuixar:",
+    startMimic:"▶ Comença la mímica",
+    startDrawing:"▶ Comença a dibuixar",
+    mimicIntroInfo:"Passa el mòbil al següent jugador perquè interpreti el dibuix amb mímica.",
+    revealOk:"Ho han encertat!", revealMiss:"No ho han encertat.",
+    revealWordWas:"La paraula era:",
+    onlyDrawerSees:"Només tu veus aquesta paraula",
+    crazyRoundInfo:"Ronda {r}/{t}",
+    configTitle:"⚙️ Configuració",
+    cfgCardTime:"Temps per carta (s)", cfgDrawTime:"Temps de dibuix (s)", cfgMimicTime:"Temps de mímica (s)",
+    howToPlay:"❓ Com es juga (detalls)", close:"Tancar",
+    roleDrawer:"Dibuix", roleActor:"Mímica", roleGuesser:"Endevina",
+    pointsAwarded:"Punts atorgats",
+    noPoints:"Ningú suma punts aquest torn.",
+    fsEnter:"Pantalla completa", fsExit:"Sortir de pantalla completa",
+    themeDark:"Tema fosc", themeLight:"Tema clar", themeAuto:"Tema automàtic (segons navegador)",
+    verifyTitle:"El dibuixant decideix",
+    verifyWho:"{name}, has vist la mímica. Han encertat la paraula?",
+    verifyMiss:"❌ No ho han encertat",
+    verifyOk:"✅ Ho han encertat",
+    preDrawLangLabel:"Idioma de la paraula",
+    pickSlotsTitle:"Cartes triades",
+    pickNeed:"Tria {n} carta(es) més",
+    pickReady:"A punt per jugar!",
+    pickSlotEmpty:"?",
+    menu:"Menú",
+    confirmBackTitle:"Tornar al menú?",
+    confirmBackBody:"Si tornes al menú, perdràs la partida actual. Els punts i l'estat es reiniciaran.",
+    cancel:"Cancel·lar",
+    confirmYes:"Sí, tornar al menú",
+    infoTitle:"Com es juga a Express",
+    infoClassicTitle:"🎭 Express Classic",
+    infoClassicBody:`<ul>
+      <li>Dividiu-vos en <b>2 o més equips</b> (podeu triar nom i color).</li>
+      <li>A cada torn, l'equip tria <b>3 cartes</b>: pot triar nivell (Fàcil, Mitjà, Difícil) o una <b>paraula personalitzada</b> que escriuen els rivals.</li>
+      <li>La pantalla de selecció mostra <b>3 espais</b> que s'omplen amb cada carta triada, perquè es vegi clar quantes en falten.</li>
+      <li>Un jugador de l'equip fa la <b>mímica</b> de cada carta. La resta endevina.</li>
+      <li>Puntuació: <b>Fàcil = 1 pt, Mitjà = 2 pts, Difícil = 3 pts, Personalitzat = 3 pts</b>.</li>
+      <li>Quan encerten, toqueu la carta per sumar els punts. Si s'acaba el temps, la carta es perd i passa a la següent automàticament.</li>
+      <li>Entre cartes hi ha una <b>espera de 2 segons</b> per evitar tocs accidentals.</li>
+      <li>Es juga el nombre de rondes triat. Guanya l'equip amb més punts al final.</li>
+      <li>Podeu canviar l'<b>idioma de les cartes</b> (català, espanyol, anglès) independentment de l'idioma de l'app.</li>
+    </ul>`,
+    infoCrazyTitle:"📱 Express Phone",
+    infoCrazyBody:`<ul>
+      <li>Calen almenys <b>3 jugadors o equips</b>. Es juga per torns individuals (o rotant el representant de cada equip).</li>
+      <li>Cada torn té <b>tres rols</b>: el <b>dibuixant</b> (rep la paraula i la dibuixa), l'<b>intèrpret</b> (fa la mímica del dibuix) i el <b>qui endevina</b> (la resta).</li>
+      <li>En prémer "Som-hi", el dibuixant pot <b>triar l'idioma de la paraula</b> abans de començar.</li>
+      <li>El dibuixant veu la paraula i la <b>dibuixa en secret</b> durant el temps configurat.</li>
+      <li>Després hi ha una <b>pausa</b>: es passa el mòbil al següent jugador, que prem <b>"Comença la mímica"</b>.</li>
+      <li>L'intèrpret veu el dibuix (sense la paraula) i fa la <b>mímica</b>. La resta intenta endevinar què és.</li>
+      <li>Quan s'acaba el temps (o es prem el botó per aturar), el <b>dibuixant</b> veu el dibuix i la paraula, i <b>decideix si s'ha encertat o no</b>.</li>
+      <li><b>Puntuació si s'encerta</b>: <b>+3</b> per al qui endevina, <b>+2</b> per a l'intèrpret i <b>+1</b> per al dibuixant.</li>
+      <li><b>Si no s'encerta</b>: ningú no suma punts.</li>
+      <li>Es juga el nombre de rondes triat (una ronda = tots els jugadors han passat pels tres rols).</li>
+      <li>Podeu configurar el <b>temps de dibuix</b> i el <b>temps de mímica</b>.</li>
+    </ul>`,
+    infoTipsTitle:"💡 Consells",
+    infoTipsBody:`<ul>
+      <li>Els sons del temporitzador t'ajuden a saber quan s'acaba el temps: tic normal, tic ràpid als últims 4 s i so de fallada en esgotar-se.</li>
+      <li>Pots canviar l'idioma de l'app (CAT/ESP/ENG) des de la cantonada superior dreta.</li>
+      <li>Els temps es poden ajustar a la pantalla d'inici abans de començar.</li>
+      <li>El botó <b>⛶</b> activa la pantalla completa i el botó <b>🌙/☀️</b> canvia entre tema fosc i clar (també segueix el tema del navegador si no el toques).</li>
+    </ul>`,
+  },
+  es:{
+    appTitle:"🎭 Express", teams:"Equipos", addTeam:"Añadir", startGame:"Empezar",
+    roundsLabel:"Rondas", play:"▶ Jugar",
+    roundEnd:"Fin de ronda", next:"Siguiente ronda", gameEnd:"Fin del juego", restart:"Volver a jugar",
+    teamName:"Equipo", selected:"seleccionadas",
+    lvl1:"Fácil (1 pt)", lvl2:"Medio (2 pts)", lvl3:"Difícil (3 pts)", lvlC:"Personalizado (3 pts)",
+    turnOf:"Turno de", round:"Ronda", pts:"pts",
+    needThree:"Selecciona exactamente 3 cartas", winner:"Ganador", tie:"¡Empate!",
+    appLang:"Idioma app", cardLang:"Idioma cartas",
+    chooseLevel:"Elige un nivel", chooseCard:"Elige una carta", back:"← Atrás",
+    tapHint:"Toca la carta si la aciertan",
+    nextIn:"Siguiente en", ready:"¡Preparado!",
+    customInfo:"Los rivales escriben la palabra que el equipo debe representar. Vale 3 puntos.",
+    customPlaceholder:"Escribe la palabra…", addCustom:"Añadir", customTitle:"Palabra personalizada",
+    customEmpty:"Escribe una palabra",
+    modeLabel:"Modo de juego",
+    modeClassic:"🎭 Express Classic", modeClassicInfo:"Mímica por equipos (cartas)",
+    modeCrazy:"📱 Express Phone", modeCrazyInfo:"Dibujo + mímica en cadena",
+    summaryClassicTitle:"Cómo funciona Express Classic",
+    summaryClassicDesc:"Por equipos. Cada turno el equipo elige 3 cartas (fácil, medio o difícil) y un jugador hace la mímica mientras el resto adivina. Puntos: 1, 2 o 3 según el nivel.",
+    summaryCrazyTitle:"Cómo funciona Express Phone",
+    summaryCrazyDesc:"Para 3+ jugadores. Uno dibuja una palabra secreta, el siguiente hace la mímica del dibujo y el tercero intenta adivinarla. Si aciertan: +3 al que adivina, +2 al de la mímica, +1 al que dibuja.",
+    players:"Jugadores", addPlayer:"Añadir jugador",
+    crazyMinPlayers:"Se necesitan al menos 3 jugadores o equipos. Se juega por turnos individuales.",
+    imReady:"Listo",
+    drawPhase:"✏️ Fase de dibujo", mimicPhase:"🤸 Fase de mímica",
+    eraser:"Goma", clear:"Borrar", done:"¡Hecho!",
+    guessBtn:"✅ ¡Lo han acertado!",
+    nextTurn:"Siguiente turno",
+    passTitle:"Pasa el móvil a…",
+    drawInfo:"Dibuja esta palabra en secreto. ¡Los demás no deben mirar!",
+    drawWordLabel:"Tienes que dibujar:",
+    startMimic:"▶ Empieza la mímica",
+    startDrawing:"▶ Empieza a dibujar",
+    mimicIntroInfo:"Pasa el móvil al siguiente jugador para que interprete el dibujo con mímica.",
+    revealOk:"¡Lo han acertado!", revealMiss:"No lo han acertado.",
+    revealWordWas:"La palabra era:",
+    onlyDrawerSees:"Solo tú ves esta palabra",
+    crazyRoundInfo:"Ronda {r}/{t}",
+    configTitle:"⚙️ Configuración",
+    cfgCardTime:"Tiempo por carta (s)", cfgDrawTime:"Tiempo de dibujo (s)", cfgMimicTime:"Tiempo de mímica (s)",
+    howToPlay:"❓ Cómo se juega (detalles)", close:"Cerrar",
+    roleDrawer:"Dibujo", roleActor:"Mímica", roleGuesser:"Adivina",
+    pointsAwarded:"Puntos otorgados",
+    noPoints:"Nadie suma puntos este turno.",
+    fsEnter:"Pantalla completa", fsExit:"Salir de pantalla completa",
+    themeDark:"Tema oscuro", themeLight:"Tema claro", themeAuto:"Tema automático (según navegador)",
+    verifyTitle:"El dibujante decide",
+    verifyWho:"{name}, has visto la mímica. ¿Han acertado la palabra?",
+    verifyMiss:"❌ No lo han acertado",
+    verifyOk:"✅ ¡Lo han acertado!",
+    preDrawLangLabel:"Idioma de la palabra",
+    pickSlotsTitle:"Cartas elegidas",
+    pickNeed:"Elige {n} carta(s) más",
+    pickReady:"¡Listo para jugar!",
+    pickSlotEmpty:"?",
+    menu:"Menú",
+    confirmBackTitle:"¿Volver al menú?",
+    confirmBackBody:"Si vuelves al menú, perderás la partida actual. Los puntos y el estado se reiniciarán.",
+    cancel:"Cancelar",
+    confirmYes:"Sí, volver al menú",
+    infoTitle:"Cómo se juega a Express",
+    infoClassicTitle:"🎭 Express Classic",
+    infoClassicBody:`<ul>
+      <li>Divideos en <b>2 o más equipos</b> (podéis elegir nombre y color).</li>
+      <li>En cada turno, el equipo elige <b>3 cartas</b>: puede elegir nivel (Fácil, Medio, Difícil) o una <b>palabra personalizada</b> que escriben los rivales.</li>
+      <li>La pantalla de selección muestra <b>3 espacios</b> que se rellenan con cada carta elegida, para que se vea claro cuántas faltan.</li>
+      <li>Un jugador del equipo hace la <b>mímica</b> de cada carta. El resto adivina.</li>
+      <li>Puntuación: <b>Fácil = 1 pt, Medio = 2 pts, Difícil = 3 pts, Personalizado = 3 pts</b>.</li>
+      <li>Cuando aciertan, tocad la carta para sumar los puntos. Si se acaba el tiempo, la carta se pierde y pasa a la siguiente automáticamente.</li>
+      <li>Entre cartas hay una <b>espera de 2 segundos</b> para evitar toques accidentales.</li>
+      <li>Se juega el número de rondas elegido. Gana el equipo con más puntos al final.</li>
+      <li>Podéis cambiar el <b>idioma de las cartas</b> (catalán, español, inglés) independientemente del idioma de la app.</li>
+    </ul>`,
+    infoCrazyTitle:"📱 Express Phone",
+    infoCrazyBody:`<ul>
+      <li>Se necesitan al menos <b>3 jugadores o equipos</b>. Se juega por turnos individuales (o rotando al representante de cada equipo).</li>
+      <li>Cada turno tiene <b>tres roles</b>: el <b>dibujante</b> (recibe la palabra y la dibuja), el <b>intérprete</b> (hace la mímica del dibujo) y el <b>que adivina</b> (el resto).</li>
+      <li>Al pulsar "Listo", el dibujante puede <b>elegir el idioma de la palabra</b> antes de empezar.</li>
+      <li>El dibujante ve la palabra y la <b>dibuja en secreto</b> durante el tiempo configurado.</li>
+      <li>Después hay una <b>pausa</b>: se pasa el móvil al siguiente jugador, que pulsa <b>"Empieza la mímica"</b>.</li>
+      <li>El intérprete ve el dibujo (sin la palabra) y hace la <b>mímica</b>. El resto intenta adivinar qué es.</li>
+      <li>Cuando se acaba el tiempo (o se pulsa el botón para parar), el <b>dibujante</b> ve el dibujo y la palabra, y <b>decide si se ha acertado o no</b>.</li>
+      <li><b>Puntuación si se acierta</b>: <b>+3</b> para quien adivina, <b>+2</b> para el intérprete y <b>+1</b> para el dibujante.</li>
+      <li><b>Si no se acierta</b>: nadie suma puntos.</li>
+      <li>Se juega el número de rondas elegido (una ronda = todos los jugadores han pasado por los tres roles).</li>
+      <li>Podéis configurar el <b>tiempo de dibujo</b> y el <b>tiempo de mímica</b>.</li>
+    </ul>`,
+    infoTipsTitle:"💡 Consejos",
+    infoTipsBody:`<ul>
+      <li>Los sonidos del temporizador te ayudan a saber cuándo se acaba el tiempo: tic normal, tic rápido en los últimos 4 s y sonido de fallo al agotarse.</li>
+      <li>Puedes cambiar el idioma de la app (CAT/ESP/ENG) desde la esquina superior derecha.</li>
+      <li>Los tiempos se pueden ajustar en la pantalla de inicio antes de empezar.</li>
+      <li>El botón <b>⛶</b> activa la pantalla completa y el botón <b>🌙/☀️</b> cambia entre tema oscuro y claro (también sigue el tema del navegador si no lo tocas).</li>
+    </ul>`,
+  },
+  en:{
+    appTitle:"🎭 Express", teams:"Teams", addTeam:"Add", startGame:"Start",
+    roundsLabel:"Rounds", play:"▶ Play",
+    roundEnd:"Round over", next:"Next round", gameEnd:"Game over", restart:"Play again",
+    teamName:"Team", selected:"selected",
+    lvl1:"Easy (1 pt)", lvl2:"Medium (2 pts)", lvl3:"Hard (3 pts)", lvlC:"Custom (3 pts)",
+    turnOf:"Turn of", round:"Round", pts:"pts",
+    needThree:"Pick exactly 3 cards", winner:"Winner", tie:"Tie!",
+    appLang:"App language", cardLang:"Card language",
+    chooseLevel:"Pick a level", chooseCard:"Pick a card", back:"← Back",
+    tapHint:"Tap the card if they get it",
+    nextIn:"Next in", ready:"Ready!",
+    customInfo:"Rivals write the word the team must act out. Worth 3 points.",
+    customPlaceholder:"Write the word…", addCustom:"Add", customTitle:"Custom word",
+    customEmpty:"Write a word",
+    modeLabel:"Game mode",
+    modeClassic:"🎭 Express Classic", modeClassicInfo:"Charades by teams (cards)",
+    modeCrazy:"📱 Express Phone", modeCrazyInfo:"Drawing + charades chain",
+    summaryClassicTitle:"How Express Classic works",
+    summaryClassicDesc:"By teams. Each turn the team picks 3 cards (easy, medium or hard) and one player acts them out while the rest guess. Points: 1, 2 or 3 depending on the level.",
+    summaryCrazyTitle:"How Express Phone works",
+    summaryCrazyDesc:"For 3+ players. One draws a secret word, the next acts out the drawing and the third tries to guess it. If guessed: +3 to the guesser, +2 to the actor, +1 to the drawer.",
+    players:"Players", addPlayer:"Add player",
+    crazyMinPlayers:"At least 3 players or teams needed. Played in individual turns.",
+    imReady:"Let's go",
+    drawPhase:"✏️ Drawing phase", mimicPhase:"🤸 Charades phase",
+    eraser:"Eraser", clear:"Clear", done:"Done!",
+    guessBtn:"✅ They got it!",
+    nextTurn:"Next turn",
+    passTitle:"Pass the phone to…",
+    drawInfo:"Draw this word in secret. Others must not look!",
+    drawWordLabel:"You must draw:",
+    startMimic:"▶ Start charades",
+    startDrawing:"▶ Start drawing",
+    mimicIntroInfo:"Pass the phone to the next player so they can act out the drawing with charades.",
+    revealOk:"They got it!", revealMiss:"They didn't get it.",
+    revealWordWas:"The word was:",
+    onlyDrawerSees:"Only you see this word",
+    crazyRoundInfo:"Round {r}/{t}",
+    configTitle:"⚙️ Settings",
+    cfgCardTime:"Time per card (s)", cfgDrawTime:"Drawing time (s)", cfgMimicTime:"Charades time (s)",
+    howToPlay:"❓ How to play (details)", close:"Close",
+    roleDrawer:"Draw", roleActor:"Act", roleGuesser:"Guess",
+    pointsAwarded:"Points awarded",
+    noPoints:"No one scores this turn.",
+    fsEnter:"Fullscreen", fsExit:"Exit fullscreen",
+    themeDark:"Dark theme", themeLight:"Light theme", themeAuto:"Auto theme (follows browser)",
+    verifyTitle:"The drawer decides",
+    verifyWho:"{name}, you've seen the charades. Did they guess the word?",
+    verifyMiss:"❌ They didn't get it",
+    verifyOk:"✅ They got it",
+    preDrawLangLabel:"Word language",
+    pickSlotsTitle:"Cards picked",
+    pickNeed:"Pick {n} more card(s)",
+    pickReady:"Ready to play!",
+    pickSlotEmpty:"?",
+    menu:"Menu",
+    confirmBackTitle:"Back to menu?",
+    confirmBackBody:"If you go back to the menu, you'll lose the current game. Points and state will be reset.",
+    cancel:"Cancel",
+    confirmYes:"Yes, back to menu",
+    infoTitle:"How to play Express",
+    infoClassicTitle:"🎭 Express Classic",
+    infoClassicBody:`<ul>
+      <li>Split into <b>2 or more teams</b> (you can pick name and color).</li>
+      <li>Each turn, the team picks <b>3 cards</b>: they can pick a level (Easy, Medium, Hard) or a <b>custom word</b> written by the rivals.</li>
+      <li>The selection screen shows <b>3 slots</b> that fill up with each picked card, so you can clearly see how many are left.</li>
+      <li>One player from the team acts out the <b>charades</b> for each card. The rest guesses.</li>
+      <li>Scoring: <b>Easy = 1 pt, Medium = 2 pts, Hard = 3 pts, Custom = 3 pts</b>.</li>
+      <li>When they guess, tap the card to add the points. If time runs out, the card is lost and it moves to the next one automatically.</li>
+      <li>There's a <b>2-second wait</b> between cards to avoid accidental taps.</li>
+      <li>Play the chosen number of rounds. The team with most points wins.</li>
+      <li>You can change the <b>card language</b> (Catalan, Spanish, English) independently of the app language.</li>
+    </ul>`,
+    infoCrazyTitle:"📱 Express Phone",
+    infoCrazyBody:`<ul>
+      <li>Needs at least <b>3 players or teams</b>. Played in individual turns (or rotating each team's representative).</li>
+      <li>Each turn has <b>three roles</b>: the <b>drawer</b> (receives the word and draws it), the <b>actor</b> (acts out the drawing) and the <b>guesser</b> (the rest).</li>
+      <li>When tapping "Let's go", the drawer can <b>choose the word language</b> before starting.</li>
+      <li>The drawer sees the word and <b>draws it in secret</b> during the configured time.</li>
+      <li>Then there's a <b>pause</b>: the phone is passed to the next player, who taps <b>"Start charades"</b>.</li>
+      <li>The actor sees the drawing (without the word) and acts it out with <b>charades</b>. The rest tries to guess what it is.</li>
+      <li>When time runs out (or the button is pressed to stop), the <b>drawer</b> sees the drawing and the word, and <b>decides whether they guessed or not</b>.</li>
+      <li><b>Scoring if guessed</b>: <b>+3</b> for the guesser, <b>+2</b> for the actor and <b>+1</b> for the drawer.</li>
+      <li><b>If not guessed</b>: nobody scores.</li>
+      <li>Play the chosen number of rounds (one round = every player has gone through all three roles).</li>
+      <li>You can configure the <b>drawing time</b> and the <b>charades time</b>.</li>
+    </ul>`,
+    infoTipsTitle:"💡 Tips",
+    infoTipsBody:`<ul>
+      <li>Timer sounds help you know when time is running out: normal tick, fast tick in the last 4 s, and a fail sound when it runs out.</li>
+      <li>You can change the app language (CAT/ESP/ENG) from the top-right corner.</li>
+      <li>Times can be adjusted on the start screen before playing.</li>
+      <li>The <b>⛶</b> button enables fullscreen and the <b>🌙/☀️</b> button switches between dark and light theme (it also follows the browser's theme if you don't touch it).</li>
+    </ul>`,
+  }
+};
+
+/* =========================================================
+   ESTAT
+   ========================================================= */
+const COLORS = ["#6c5ce7","#00d084","#ff7a3d","#ff5c7a","#f7d154","#4ab3ff","#c86bff","#2ed8b6"];
+const WAIT_SECONDS = 2;
+const CRAZY_POINTS_DRAWER = 1;
+const CRAZY_POINTS_ACTOR = 2;
+const CRAZY_POINTS_GUESSER = 3;
+
+let state = {
+  appLang:"ca", cardLang:"ca",
+  theme:"dark",
+  themeUserOverride:false,
+  mode:"classic",
+  teams:[], players:[],
+  rounds:3, round:1, turnIndex:0, playerIndex:0,
+  selection:[], currentDeck:null,
+  selectionPhase:"level", activeLevel:null,
+  playQueue:[], playIndex:0, roundScores:{},
+  crazyRoundScores:{},
+  timer:null, waitTimer:null, timeLeft:10,
+  cardSeconds:10, drawSeconds:15, mimicSeconds:10,
+  results:[], locked:false,
+  crazyCardLang:"ca",
+  crazy:{ level:null, word:null, drawer:null, actor:null, guesser:null, result:null },
+};
+
+/* =========================================================
+   UTIL
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const t = k => (I18N[state.appLang]||I18N.ca)[k] || k;
+const toast = (msg)=>{ const el=$("#toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),1400); };
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const pickN = (arr,n)=>shuffle(arr).slice(0,n);
+
+function wordFor(w){
+  if(w && w.custom) return w.custom;
+  return w[state.cardLang] || w.ca;
+}
+function crazyWordFor(w){
+  if(!w) return "";
+  if(w.custom) return w.custom;
+  return w[state.crazyCardLang] || w.ca;
+}
+function pointsFor(level){
+  if(level==="custom" || level===4) return 3;
+  return level;
+}
+function levelLabel(level){
+  if(level==="custom" || level===4) return t("lvlC");
+  if(level===1) return t("lvl1");
+  if(level===2) return t("lvl2");
+  return t("lvl3");
+}
+function clampInt(v, min, max, dflt){
+  const n = parseInt(v, 10);
+  if(isNaN(n)) return dflt;
+  return Math.max(min, Math.min(max, n));
+}
+function slotLevelClass(level){
+  if(level==="custom") return "custom";
+  if(level===1) return "lvl1";
+  if(level===2) return "lvl2";
+  return "lvl3";
+}
+
+/* =========================================================
+   ÀUDIO
+   ========================================================= */
+let audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){ try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+  if(audioCtx && audioCtx.state==="suspended"){ audioCtx.resume(); }
+  return audioCtx;
+}
+function beep({freq=880, dur=0.08, type="square", vol=0.15, when=0}={}){
+  const ctx = ensureAudio(); if(!ctx) return;
+  const o = ctx.createOscillator(); const g = ctx.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.value = vol;
+  const t0 = ctx.currentTime + when;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function tickSound(){ beep({freq:900, dur:0.06, type:"square", vol:0.10}); }
+function tickFastSound(){ beep({freq:1250, dur:0.05, type:"square", vol:0.16}); }
+function okSound(){ beep({freq:880, dur:0.10, type:"triangle", vol:0.18});
+  beep({freq:1320, dur:0.14, type:"triangle", vol:0.18, when:0.10}); }
+function failSound(){ beep({freq:400, dur:0.18, type:"sawtooth", vol:0.18});
+  beep({freq:220, dur:0.28, type:"sawtooth", vol:0.18, when:0.12}); }
+
+/* =========================================================
+   TEMA
+   ========================================================= */
+const darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+function applyTheme(){
+  document.body.classList.toggle("theme-light", state.theme==="light");
+  updateThemeBtn();
+  if(!$("#screen-crazy-draw").classList.contains("hidden")){
+    initCanvasDrawing();
+  }
+}
+function updateThemeBtn(){
+  const btn = $("#themeBtn");
+  if(!btn) return;
+  if(state.theme==="light"){
+    btn.textContent = "☀️";
+    btn.title = t("themeLight");
+  } else {
+    btn.textContent = "🌙";
+    btn.title = t("themeDark");
+  }
+}
+function toggleTheme(){
+  state.theme = state.theme==="light" ? "dark" : "light";
+  state.themeUserOverride = true;
+  applyTheme();
+}
+function initThemeFromSystem(){
+  if(state.themeUserOverride) return;
+  if(darkMQ){
+    state.theme = darkMQ.matches ? "light" : "dark";
+  } else {
+    state.theme = "dark";
+  }
+  applyTheme();
+}
+if(darkMQ){
+  const handler = (e)=>{
+    if(state.themeUserOverride) return;
+    state.theme = e.matches ? "light" : "dark";
+    applyTheme();
+  };
+  if(darkMQ.addEventListener) darkMQ.addEventListener("change", handler);
+  else if(darkMQ.addListener) darkMQ.addListener(handler);
+}
+$("#themeBtn").onclick = toggleTheme;
+
+/* =========================================================
+   PANTALLA COMPLETA
+   ========================================================= */
+function isFullscreen(){
+  return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+}
+async function toggleFullscreen(){
+  try {
+    if(!isFullscreen()){
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if(req) await req.call(el);
+      else toast("El navegador no permet pantalla completa");
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if(exit) await exit.call(document);
+    }
+  } catch(e){
+    toast("No s'ha pogut activar la pantalla completa");
+  }
+  updateFsBtn();
+}
+function updateFsBtn(){
+  const btn = $("#fsBtn");
+  if(!btn) return;
+  if(isFullscreen()){
+    btn.textContent = "✕";
+    btn.title = t("fsExit");
+    document.body.classList.add("fs-mode");
+  } else {
+    btn.textContent = "⛶";
+    btn.title = t("fsEnter");
+    document.body.classList.remove("fs-mode");
+  }
+}
+$("#fsBtn").onclick = toggleFullscreen;
+["fullscreenchange","webkitfullscreenchange","msfullscreenchange"].forEach(ev=>{
+  document.addEventListener(ev, updateFsBtn);
+});
+
+/* =========================================================
+   IDIOMES
+   ========================================================= */
+function renderAppLang(){
+  const box = $("#appLang"); box.innerHTML="";
+  [["ca","CAT"],["es","ESP"],["en","ENG"]].forEach(([code,label])=>{
+    const b=document.createElement("button");
+    b.textContent=label; b.className = state.appLang===code?"active":"";
+    b.onclick=()=>{ state.appLang=code; renderAll(); };
+    box.appendChild(b);
+  });
+  $$("[data-i18n]").forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  const ci=$("#customInput"); if(ci) ci.placeholder = t("customPlaceholder");
+  $$("#modePicker .mode-btn").forEach(b=>{
+    const k = b.dataset.mode==="classic" ? "modeClassic" : "modeCrazy";
+    const k2 = b.dataset.mode==="classic" ? "modeClassicInfo" : "modeCrazyInfo";
+    b.querySelector("strong").textContent = t(k);
+    b.querySelector("small").textContent = t(k2);
+  });
+  $("#infoTitle").textContent = t("infoTitle");
+  const pdl = $("#preDrawLangLabel"); if(pdl) pdl.textContent = t("preDrawLangLabel");
+  const ct = $("#confirmTitle"); if(ct) ct.textContent = t("confirmBackTitle");
+  const cb = $("#confirmBody"); if(cb) cb.textContent = t("confirmBackBody");
+  renderInfoBody();
+  renderModeSummary();
+  updateFsBtn();
+  updateThemeBtn();
+  if(!$("#screen-select").classList.contains("hidden")){
+    updatePickIndicator();
+  }
+}
+function renderCardLang(){
+  const box = $("#cardLang"); box.innerHTML="";
+  [["ca","CAT"],["es","ESP"],["en","ENG"]].forEach(([code,label])=>{
+    const b=document.createElement("button");
+    b.textContent=label; b.className = state.cardLang===code?"active":"";
+    b.onclick=()=>{ state.cardLang=code; renderCardLang(); renderSelection(); };
+    box.appendChild(b);
+  });
+}
+function renderPreDrawLang(){
+  const box = $("#preDrawLang"); box.innerHTML="";
+  [["ca","CAT"],["es","ESP"],["en","ENG"]].forEach(([code,label])=>{
+    const b=document.createElement("button");
+    b.textContent=label; b.className = state.crazyCardLang===code?"active":"";
+    b.onclick=()=>{
+      state.crazyCardLang=code;
+      renderPreDrawLang();
+      $("#preDrawWord").textContent = crazyWordFor(state.crazy.word);
+    };
+    box.appendChild(b);
+  });
+}
+
+/* =========================================================
+   RESUM DEL MODE (SETUP)
+   ========================================================= */
+function renderModeSummary(){
+  const titleEl = $("#modeSummaryTitle");
+  const descEl = $("#modeSummaryDesc");
+  if(!titleEl || !descEl) return;
+  if(state.mode==="classic"){
+    titleEl.textContent = t("summaryClassicTitle");
+    descEl.textContent = t("summaryClassicDesc");
+  } else {
+    titleEl.textContent = t("summaryCrazyTitle");
+    descEl.textContent = t("summaryCrazyDesc");
+  }
+}
+
+/* =========================================================
+   INSTRUCCIONS
+   ========================================================= */
+function renderInfoBody(){
+  const body=$("#infoBody");
+  body.innerHTML = `
+    <h3>${t("infoClassicTitle")}</h3>
+    ${t("infoClassicBody")}
+    <h3>${t("infoCrazyTitle")}</h3>
+    ${t("infoCrazyBody")}
+    <h3>${t("infoTipsTitle")}</h3>
+    ${t("infoTipsBody")}
+  `;
+}
+function openInfo(){ renderInfoBody(); $("#infoModal").classList.remove("hidden"); }
+function closeInfo(){ $("#infoModal").classList.add("hidden"); }
+$("#infoBtn").onclick=openInfo;
+$("#infoClose").onclick=closeInfo;
+$("#infoCloseBtn").onclick=closeInfo;
+$("#infoModal").addEventListener("click", (e)=>{ if(e.target.id==="infoModal") closeInfo(); });
+
+/* =========================================================
+   CONFIRMACIÓ TORNAR AL MENÚ
+   ========================================================= */
+let confirmAction = null;
+function openConfirm(){
+  $("#confirmTitle").textContent = t("confirmBackTitle");
+  $("#confirmBody").textContent = t("confirmBackBody");
+  $("#confirmCancel").textContent = t("cancel");
+  $("#confirmOk").textContent = t("confirmYes");
+  $("#confirmModal").classList.remove("hidden");
+}
+function closeConfirm(){ $("#confirmModal").classList.add("hidden"); confirmAction=null; }
+function backToMenu(){
+  stopTimer(); stopWait(); stopCrazyTimer(); removeOverlay();
+  state.round=1; state.turnIndex=0; state.playerIndex=0;
+  state.selection=[]; state.currentDeck=null;
+  state.playQueue=[]; state.playIndex=0; state.results=[];
+  state.roundScores={}; state.crazyRoundScores={};
+  state.teams.forEach(t=>t.total=0);
+  state.players.forEach(p=>p.total=0);
+  showScreen("setup");
+  updateModeVisibility();
+  renderModeSummary();
+}
+$("#confirmCancel").onclick=()=>{ closeConfirm(); };
+$("#confirmOk").onclick=()=>{ closeConfirm(); backToMenu(); };
+$("#confirmModal").addEventListener("click",(e)=>{ if(e.target.id==="confirmModal") closeConfirm(); });
+["menuFromSelect","menuFromPlay","menuFromCrazy","menuFromDraw","menuFromMimicIntro",
+ "menuFromMimic","menuFromVerify","menuFromReveal","menuFromRound","menuFromEnd"].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.onclick = openConfirm;
+});
+
+/* =========================================================
+   SETUP
+   ========================================================= */
+let teamSeq = 1, playerSeq = 1;
+function defaultTeams(){
+  return [{id:1,name:"Equip 1",color:COLORS[0],total:0},{id:2,name:"Equip 2",color:COLORS[1],total:0}];
+}
+function defaultPlayers(){
+  return [
+    {id:1,name:"Jugador 1",color:COLORS[0],total:0},
+    {id:2,name:"Jugador 2",color:COLORS[1],total:0},
+    {id:3,name:"Jugador 3",color:COLORS[2],total:0},
+  ];
+}
+function renderTeams(){
+  const list=$("#teamsList"); list.innerHTML="";
+  state.teams.forEach(tm=>{
+    const row=document.createElement("div"); row.className="team-row";
+    const dot=document.createElement("div"); dot.className="color-dot"; dot.style.background=tm.color;
+    dot.onclick=()=>{ const i=COLORS.indexOf(tm.color); tm.color=COLORS[(i+1)%COLORS.length]; renderTeams(); };
+    const inp=document.createElement("input"); inp.type="text"; inp.value=tm.name;
+    inp.placeholder=t("teamName");
+    inp.oninput=()=>{ tm.name=inp.value; };
+    const del=document.createElement("button"); del.className="del"; del.textContent="✕";
+    del.onclick=()=>{ if(state.teams.length<=2){toast("Mínim 2 equips");return;}
+      state.teams=state.teams.filter(x=>x.id!==tm.id); renderTeams(); };
+    row.append(dot,inp,del); list.appendChild(row);
+  });
+}
+function renderPlayers(){
+  const list=$("#playersList"); list.innerHTML="";
+  state.players.forEach(p=>{
+    const row=document.createElement("div"); row.className="team-row";
+    const dot=document.createElement("div"); dot.className="color-dot"; dot.style.background=p.color;
+    dot.onclick=()=>{ const i=COLORS.indexOf(p.color); p.color=COLORS[(i+1)%COLORS.length]; renderPlayers(); };
+    const inp=document.createElement("input"); inp.type="text"; inp.value=p.name;
+    inp.placeholder=t("players");
+    inp.oninput=()=>{ p.name=inp.value; };
+    const del=document.createElement("button"); del.className="del"; del.textContent="✕";
+    del.onclick=()=>{ if(state.players.length<=3){toast("Mínim 3 jugadors");return;}
+      state.players=state.players.filter(x=>x.id!==p.id); renderPlayers(); };
+    row.append(dot,inp,del); list.appendChild(row);
+  });
+}
+$("#addTeam").onclick=()=>{
+  const used=new Set(state.teams.map(t=>t.color));
+  const color = COLORS.find(c=>!used.has(c)) || COLORS[state.teams.length%COLORS.length];
+  state.teams.push({id:++teamSeq,name:`Equip ${state.teams.length+1}`,color,total:0});
+  renderTeams();
+};
+$("#addPlayer").onclick=()=>{
+  const used=new Set(state.players.map(t=>t.color));
+  const color = COLORS.find(c=>!used.has(c)) || COLORS[state.players.length%COLORS.length];
+  state.players.push({id:++playerSeq,name:`Jugador ${state.players.length+1}`,color,total:0});
+  renderPlayers();
+};
+
+function updateModeVisibility(){
+  $("#setupTeamsBlock").classList.toggle("hidden", state.mode!=="classic");
+  $("#setupCrazyBlock").classList.toggle("hidden", state.mode!=="crazy");
+  $("#rowClassicTime").classList.toggle("hidden", state.mode!=="classic");
+  $("#rowDrawTime").classList.toggle("hidden", state.mode!=="crazy");
+  $("#rowMimicTime").classList.toggle("hidden", state.mode!=="crazy");
+  renderModeSummary();
+}
+$$("#modePicker .mode-btn").forEach(b=>{
+  b.onclick=()=>{
+    state.mode=b.dataset.mode;
+    $$("#modePicker .mode-btn").forEach(x=>x.classList.toggle("chosen", x.dataset.mode===state.mode));
+    updateModeVisibility();
+  };
+});
+
+/* =========================================================
+   INICI
+   ========================================================= */
+$("#startBtn").onclick=()=>{
+  ensureAudio();
+  state.rounds = clampInt($("#roundsInput").value, 1, 20, 3);
+  state.cardSeconds = clampInt($("#cardTimeInput").value, 3, 120, 10);
+  state.drawSeconds = clampInt($("#drawTimeInput").value, 5, 180, 15);
+  state.mimicSeconds = clampInt($("#mimicTimeInput").value, 3, 120, 10);
+  $("#roundsInput").value = state.rounds;
+  $("#cardTimeInput").value = state.cardSeconds;
+  $("#drawTimeInput").value = state.drawSeconds;
+  $("#mimicTimeInput").value = state.mimicSeconds;
+
+  state.round=1; state.turnIndex=0; state.playerIndex=0;
+  state.roundScores={}; state.crazyRoundScores={};
+  state.results=[];
+  if(state.mode==="classic"){
+    state.teams.forEach(t=>t.total=0);
+    startTurn();
+  } else {
+    if(state.players.length<3){ toast("Calen 3 jugadors o equips com a mínim"); return; }
+    state.players.forEach(p=>p.total=0);
+    state.crazyCardLang = state.cardLang;
+    startCrazyTurn();
+  }
+};
+
+/* =========================================================
+   MODE CLÀSSIC
+   ========================================================= */
+function generateDeck(){ return {1:pickN(WORDS[1],6),2:pickN(WORDS[2],6),3:pickN(WORDS[3],6)}; }
+function startTurn(){
+  const team = state.teams[state.turnIndex];
+  state.roundScores[team.id] = state.roundScores[team.id] || 0;
+  state.currentDeck = generateDeck();
+  state.selection = [];
+  state.selectionPhase = "level"; state.activeLevel = null;
+  showScreen("select");
+  renderSelection();
+}
+function renderSelection(){
+  const team = state.teams[state.turnIndex];
+  const badge=$("#selTeamBadge");
+  badge.textContent = team.name;
+  badge.style.background = team.color;
+  $("#selRoundLabel").textContent = `${t("round")} ${state.round}/${state.rounds} — ${t("turnOf")} ${team.name}`;
+
+  const phaseLevel = $("#phaseLevel");
+  const phaseCards = $("#phaseCards");
+  const phaseCustom = $("#phaseCustom");
+  phaseLevel.classList.toggle("hidden", state.selectionPhase!=="level");
+  phaseCards.classList.toggle("hidden", state.selectionPhase!=="cards");
+  phaseCustom.classList.toggle("hidden", state.selectionPhase!=="custom");
+
+  if(state.selectionPhase==="level"){
+    $("#phaseTitle").textContent = t("chooseLevel");
+    const box=$("#levelChoices"); box.innerHTML="";
+    const levels=[
+      {lvl:1,label:t("lvl1"),cls:""},{lvl:2,label:t("lvl2"),cls:""},
+      {lvl:3,label:t("lvl3"),cls:""},{lvl:"custom",label:t("lvlC"),cls:"custom"}
+    ];
+    levels.forEach(({lvl,label,cls})=>{
+      const b=document.createElement("button");
+      b.className="level-btn "+cls;
+      b.innerHTML = `<div>${label}</div>`;
+      b.onclick=()=>{
+        if(state.selection.length>=3){ toast(t("needThree")); return; }
+        if(lvl==="custom"){ state.selectionPhase="custom"; state.activeLevel="custom"; }
+        else { state.activeLevel=lvl; state.selectionPhase="cards"; }
+        renderSelection();
+      };
+      box.appendChild(b);
+    });
+  }
+  if(state.selectionPhase==="cards"){
+    const lvl = state.activeLevel;
+    $("#phaseCardsTitle").textContent = `${t("chooseCard")} — ${levelLabel(lvl)}`;
+    const available = state.currentDeck[lvl].filter(w=>!state.selection.some(s=>s.w===w && s.level===lvl));
+    const two = available.slice(0,2);
+    const box=$("#pairBox"); box.innerHTML="";
+    two.forEach(w=>{
+      const c=document.createElement("div"); c.className="choice-card";
+      c.textContent = wordFor(w);
+      c.onclick=()=>{
+        if(state.selection.length>=3){ toast(t("needThree")); return; }
+        state.selection.push({level:lvl, w});
+        state.currentDeck[lvl] = state.currentDeck[lvl].filter(x=>x!==w);
+        state.selectionPhase="level"; state.activeLevel=null;
+        renderSelection();
+      };
+      box.appendChild(c);
+    });
+    if(two.length===0){
+      const c=document.createElement("div"); c.className="choice-card add"; c.textContent="↻";
+      c.onclick=()=>{ state.selectionPhase="level"; state.activeLevel=null; renderSelection(); };
+      box.appendChild(c);
+    }
+  }
+  if(state.selectionPhase==="custom"){
+    $("#phaseCustomTitle").textContent = t("customTitle");
+    $("#customInput").placeholder = t("customPlaceholder");
+    setTimeout(()=>{ const el=$("#customInput"); if(el){ el.focus(); } }, 50);
+  }
+  const strip=$("#pickedStrip"); strip.innerHTML="";
+  state.selection.forEach(s=>{
+    const sp=document.createElement("span");
+    const shortLvl = s.level==="custom" ? "C" : s.level;
+    sp.textContent = `${shortLvl}: ${wordFor(s.w)}`;
+    strip.appendChild(sp);
+  });
+  updatePickIndicator();
+  $("#playBtn").disabled = state.selection.length!==3;
+  renderCardLang();
+}
+
+function updatePickIndicator(){
+  const slots = $$("#pickSlots .pick-slot");
+  const n = state.selection.length;
+  slots.forEach((slot,i)=>{
+    slot.className = "pick-slot";
+    if(i<n){
+      const s = state.selection[i];
+      slot.classList.add("filled");
+      slot.classList.add(slotLevelClass(s.level));
+      slot.textContent = s.level==="custom" ? "C" : (s.level);
+    } else {
+      slot.textContent = i+1;
+    }
+  });
+  const txt = $("#pickText");
+  if(n>=3){
+    txt.innerHTML = `<strong>${t("pickReady")}</strong>`;
+  } else {
+    const left = 3 - n;
+    txt.innerHTML = `<strong>${n}/3</strong> — ${t("pickNeed").replace("{n}", left)}`;
+  }
+}
+
+$("#backToLevels").onclick=()=>{ state.selectionPhase="level"; state.activeLevel=null; renderSelection(); };
+$("#backToLevels2").onclick=()=>{ state.selectionPhase="level"; state.activeLevel=null; renderSelection(); };
+$("#addCustomBtn").onclick=()=>{
+  const val = ($("#customInput").value||"").trim();
+  if(!val){ toast(t("customEmpty")); return; }
+  if(state.selection.length>=3){ toast(t("needThree")); return; }
+  state.selection.push({level:"custom", w:{custom:val}});
+  $("#customInput").value="";
+  state.selectionPhase="level"; state.activeLevel=null;
+  renderSelection();
+};
+$("#customInput").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ e.preventDefault(); $("#addCustomBtn").click(); }
+});
+$("#playBtn").onclick=()=>{
+  if(state.selection.length!==3) return;
+  ensureAudio();
+  state.playQueue = state.selection.map(s=>({level:s.level, w:s.w}));
+  state.playIndex = 0; state.results = [];
+  state.roundScores[state.teams[state.turnIndex].id] =
+    state.roundScores[state.teams[state.turnIndex].id] || 0;
+  showScreen("play");
+  showCardForCurrent(true);
+};
+function showCardForCurrent(first=false){
+  state.locked = !first;
+  const team = state.teams[state.turnIndex];
+  const badge=$("#playTeamBadge");
+  badge.textContent = team.name; badge.style.background = team.color;
+  const cur = state.playQueue[state.playIndex];
+  const cardEl = $("#wordCard");
+  cardEl.classList.remove("gone","hit","miss","waiting","custom");
+  if(cur.level==="custom") cardEl.classList.add("custom");
+  $("#wordLvl").textContent = levelLabel(cur.level);
+  $("#wordText").textContent = wordFor(cur.w);
+  removeOverlay();
+  if(!first){
+    cardEl.classList.add("waiting");
+    const ov = document.createElement("div"); ov.className="overlay"; ov.id="overlay";
+    ov.innerHTML = `<div>${t("nextIn")} ${WAIT_SECONDS}…</div><small>${t("ready")}</small>`;
+    cardEl.appendChild(ov);
+  }
+  const dots=$("#dots"); dots.innerHTML="";
+  state.playQueue.forEach((_,i)=>{
+    const d=document.createElement("div"); d.className="dot";
+    if(i<state.playIndex) d.classList.add(state.results[i]==="ok"?"done":"miss");
+    if(i===state.playIndex) d.classList.add("cur");
+    dots.appendChild(d);
+  });
+  $("#timerNum").textContent = state.cardSeconds;
+  $("#timerNum").classList.remove("urgent");
+  $("#timerFill").style.width = first ? "100%" : "0%";
+  if(first){ startTimer(); } else { startWait(); }
+}
+function removeOverlay(){ const ov=document.getElementById("overlay"); if(ov) ov.remove(); }
+function startWait(){
+  stopTimer(); stopWait();
+  const total = WAIT_SECONDS * 1000;
+  const start = performance.now();
+  const ov = document.getElementById("overlay");
+  const fill = $("#timerFill");
+  state.waitTimer = setInterval(()=>{
+    const left = Math.max(0, total - (performance.now() - start));
+    const secs = Math.ceil(left/1000);
+    if(ov) ov.firstChild.textContent = `${t("nextIn")} ${secs}…`;
+    if(fill) fill.style.width = ((1 - left/total)*100) + "%";
+    if(left<=0){
+      stopWait(); removeOverlay();
+      const cardEl = $("#wordCard");
+      cardEl.classList.remove("waiting","hit","miss");
+      state.locked = false;
+      startTimer();
+    }
+  }, 80);
+}
+function stopWait(){ if(state.waitTimer){clearInterval(state.waitTimer); state.waitTimer=null;} }
+let lastTickSecond = null;
+function startTimer(){
+  stopTimer();
+  state.timeLeft = state.cardSeconds;
+  lastTickSecond = Math.ceil(state.timeLeft);
+  updateTimerUI();
+  state.timer = setInterval(()=>{
+    state.timeLeft -= 0.1;
+    if(state.timeLeft<=0){ state.timeLeft=0; updateTimerUI(); timeOut(); return; }
+    updateTimerUI();
+    const sec = Math.ceil(state.timeLeft);
+    if(sec !== lastTickSecond){
+      lastTickSecond = sec;
+      if(sec<=4 && sec>0) tickFastSound();
+      else if(sec>0) tickSound();
+    }
+  },100);
+}
+function stopTimer(){ if(state.timer){clearInterval(state.timer); state.timer=null;} }
+function updateTimerUI(){
+  $("#timerNum").textContent = Math.ceil(state.timeLeft);
+  $("#timerFill").style.width = (state.timeLeft/state.cardSeconds*100)+"%";
+  if(state.timeLeft<=4) $("#timerNum").classList.add("urgent");
+  else $("#timerNum").classList.remove("urgent");
+}
+function timeOut(){
+  stopTimer();
+  state.results[state.playIndex]="miss";
+  failSound();
+  const cardEl=$("#wordCard");
+  cardEl.classList.add("miss");
+  setTimeout(()=>{ nextCard(); }, 250);
+}
+$("#wordCard").addEventListener("click", ()=>{
+  if(state.locked) return;
+  if(!state.timer) return;
+  stopTimer(); okSound();
+  state.results[state.playIndex]="ok";
+  const cur=state.playQueue[state.playIndex];
+  state.roundScores[state.teams[state.turnIndex].id] += pointsFor(cur.level);
+  const cardEl=$("#wordCard");
+  cardEl.classList.add("hit");
+  setTimeout(()=>{ nextCard(); }, 250);
+});
+function nextCard(){
+  state.playIndex++;
+  if(state.playIndex>=state.playQueue.length){ endTurn(); return; }
+  showCardForCurrent(false);
+}
+function endTurn(){
+  stopTimer(); stopWait(); removeOverlay();
+  const team = state.teams[state.turnIndex];
+  team.total += state.roundScores[team.id]||0;
+  state.turnIndex++;
+  if(state.turnIndex>=state.teams.length){ state.turnIndex=0; showRoundEnd(); }
+  else startTurn();
+}
+
+/* =========================================================
+   MODE BOIG (Express Phone)
+   ========================================================= */
+function startCrazyTurn(){
+  const lvl = [1,2,3][Math.floor(Math.random()*3)];
+  const word = WORDS[lvl][Math.floor(Math.random()*WORDS[lvl].length)];
+  const n = state.players.length;
+  const drawer = state.players[state.playerIndex % n];
+  const actor = state.players[(state.playerIndex + 1) % n];
+  const guesser = state.players[(state.playerIndex + 2) % n];
+  state.crazy = { level:lvl, word, drawer, actor, guesser, result:null };
+
+  const roundInfo = t("crazyRoundInfo").replace("{r}",state.round).replace("{t}",state.rounds);
+  $("#crazyPassRound").textContent = roundInfo;
+  $("#crazyPassWho").textContent = drawer.name;
+  $("#crazyPassInfo").textContent = t("passTitle") + " " + drawer.name + " — " + t("onlyDrawerSees");
+  showScreen("crazy-pass");
+}
+
+$("#crazyPassBtn").onclick=()=>{
+  ensureAudio();
+  const roundInfo = t("crazyRoundInfo").replace("{r}",state.round).replace("{t}",state.rounds);
+  $("#preDrawRound").textContent = roundInfo;
+  $("#preDrawWho").textContent = state.crazy.drawer.name;
+  $("#preDrawWord").textContent = crazyWordFor(state.crazy.word);
+  $("#preDrawLvl").textContent = levelLabel(state.crazy.level);
+  renderPreDrawLang();
+  showScreen("crazy-predraw");
+};
+
+$("#preDrawStartBtn").onclick=()=>{
+  ensureAudio();
+  $("#drawWordBanner").classList.remove("hidden");
+  $("#drawWordText").textContent = crazyWordFor(state.crazy.word);
+  $("#drawWordLvl").textContent = levelLabel(state.crazy.level);
+  $("#drawTimerNum").textContent = state.drawSeconds;
+  $("#drawTimerFill").style.width = "100%";
+  showScreen("crazy-draw");
+  initCanvasDrawing();
+  startCrazyTimer(state.drawSeconds, "drawTimerNum", "drawTimerFill", ()=>{ finishDraw(); });
+};
+
+$("#drawDoneBtn").onclick=()=>{ finishDraw(); };
+
+function finishDraw(){
+  stopCrazyTimer();
+  $("#drawWordBanner").classList.add("hidden");
+  const src = $("#drawCanvas");
+  const dst = $("#mimicCanvas");
+  dst.width = src.width; dst.height = src.height;
+  const ctx = dst.getContext("2d");
+  ctx.drawImage(src, 0, 0);
+
+  const roundInfo = t("crazyRoundInfo").replace("{r}",state.round).replace("{t}",state.rounds);
+  $("#mimicIntroRound").textContent = roundInfo;
+  $("#mimicIntroWho").textContent = state.crazy.actor.name;
+  $("#mimicIntroInfo").textContent = t("mimicIntroInfo");
+  showScreen("crazy-mimic-intro");
+}
+
+$("#mimicStartBtn").onclick=()=>{
+  ensureAudio();
+  showScreen("crazy-mimic");
+  $("#mimicWho").textContent = `${state.crazy.drawer.name} ha dibuixat — ${state.crazy.actor.name} fa la mímica — ${state.crazy.guesser.name} endevina`;
+  $("#mimicTimerNum").textContent = state.mimicSeconds;
+  $("#mimicTimerFill").style.width = "100%";
+  startCrazyTimer(state.mimicSeconds, "mimicTimerNum", "mimicTimerFill", ()=>{ finishMimicPhase(); });
+};
+
+$("#mimicGuessBtn").onclick=()=>{ finishMimicPhase(); };
+
+function finishMimicPhase(){
+  stopCrazyTimer();
+  const src = $("#drawCanvas");
+  const dst = $("#verifyCanvas");
+  dst.width = src.width; dst.height = src.height;
+  const ctx = dst.getContext("2d");
+  ctx.drawImage(src, 0, 0);
+
+  const roundInfo = t("crazyRoundInfo").replace("{r}",state.round).replace("{t}",state.rounds);
+  $("#verifyRound").textContent = roundInfo;
+  $("#verifyTitle").textContent = t("verifyTitle");
+  $("#verifyWho").textContent = t("verifyWho").replace("{name}", state.crazy.drawer.name);
+  $("#verifyWord").textContent = crazyWordFor(state.crazy.word);
+  showScreen("crazy-verify");
+}
+
+$("#verifyOkBtn").onclick=()=>{ resolveVerify(true); };
+$("#verifyMissBtn").onclick=()=>{ resolveVerify(false); };
+
+function resolveVerify(ok){
+  state.crazy.result = ok;
+  if(ok){
+    okSound();
+    state.crazy.drawer.total += CRAZY_POINTS_DRAWER;
+    state.crazy.actor.total += CRAZY_POINTS_ACTOR;
+    state.crazy.guesser.total += CRAZY_POINTS_GUESSER;
+    state.crazyRoundScores[state.crazy.drawer.id]  = (state.crazyRoundScores[state.crazy.drawer.id]||0)  + CRAZY_POINTS_DRAWER;
+    state.crazyRoundScores[state.crazy.actor.id]   = (state.crazyRoundScores[state.crazy.actor.id]||0)   + CRAZY_POINTS_ACTOR;
+    state.crazyRoundScores[state.crazy.guesser.id] = (state.crazyRoundScores[state.crazy.guesser.id]||0) + CRAZY_POINTS_GUESSER;
+  } else {
+    failSound();
+  }
+
+  showScreen("crazy-reveal");
+  $("#revealTitle").textContent = ok ? t("revealOk") : t("revealMiss");
+  $("#revealWord").textContent = crazyWordFor(state.crazy.word);
+  $("#revealMsg").textContent = `${t("revealWordWas")} ${crazyWordFor(state.crazy.word)}`;
+
+  const list = $("#revealPointsList");
+  list.innerHTML = "";
+  const rows = [
+    { role:t("roleDrawer"),  name:state.crazy.drawer.name,  pts: ok ? CRAZY_POINTS_DRAWER  : 0 },
+    { role:t("roleActor"),   name:state.crazy.actor.name,   pts: ok ? CRAZY_POINTS_ACTOR   : 0 },
+    { role:t("roleGuesser"), name:state.crazy.guesser.name, pts: ok ? CRAZY_POINTS_GUESSER : 0 },
+  ];
+  rows.forEach(r=>{
+    const row=document.createElement("div");
+    row.className = "reveal-row" + (r.pts===0 ? " zero" : "");
+    row.innerHTML = `
+      <div class="role">${r.role}</div>
+      <div class="name">${r.name}</div>
+      <div class="pts">${r.pts>0 ? "+"+r.pts : "0"}</div>`;
+    list.appendChild(row);
+  });
+  if(!ok){
+    const note=document.createElement("div");
+    note.className="slot";
+    note.style.textAlign="center";
+    note.textContent = t("noPoints");
+    list.appendChild(note);
+  }
+
+  $("#revealNextBtn").textContent = t("nextTurn");
+}
+
+$("#revealNextBtn").onclick=()=>{
+  state.playerIndex++;
+  if(state.playerIndex % state.players.length === 0){
+    state.round++;
+    if(state.round > state.rounds){
+      showGameEnd();
+      return;
+    }
+    showCrazyRoundEnd();
+    return;
+  }
+  startCrazyTurn();
+};
+
+/* ---------- Canvas ---------- */
+let drawCtx=null, drawColor="#ffffff", drawSize=4, isErasing=false, isDrawing=false;
+let canvasReady = false;
+
+function initCanvasDrawing(){
+  const canvas = $("#drawCanvas");
+  const box = canvas.parentElement;
+  const w = Math.max(200, box.clientWidth - 8);
+  const h = Math.max(140, box.clientHeight - 8);
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  canvas.style.width = w+"px"; canvas.style.height = h+"px";
+
+  const clone = canvas.cloneNode(true);
+  canvas.parentNode.replaceChild(clone, canvas);
+  drawCtx = clone.getContext("2d");
+  drawCtx.scale(dpr, dpr);
+
+  const isLight = state.theme==="light";
+  const bgColor = isLight ? "#ffffff" : "#0a0d1c";
+  drawCtx.fillStyle = bgColor;
+  drawCtx.fillRect(0,0,w,h);
+  drawCtx.lineCap = "round"; drawCtx.lineJoin = "round";
+  drawColor = isLight ? "#1a1f35" : "#ffffff";
+  isErasing = false; drawSize = 4;
+
+  const palette = isLight
+    ? ["#1a1f35","#e63958","#d99e00","#00a86b","#2c6fdb","#8b3fd9","#e07b1a","#ffffff"]
+    : ["#ffffff","#ff5c7a","#f7d154","#00d084","#4ab3ff","#c86bff","#ff9d3d","#000000"];
+  const row = $("#colorRow"); row.innerHTML="";
+  palette.forEach((c,i)=>{
+    const sw=document.createElement("div"); sw.className="swatch"+(i===0?" active":"");
+    sw.style.background=c;
+    sw.onclick=()=>{
+      drawColor=c; isErasing=false;
+      $$("#colorRow .swatch").forEach(x=>x.classList.remove("active"));
+      sw.classList.add("active");
+      $("#eraserBtn").classList.remove("active");
+    };
+    row.appendChild(sw);
+  });
+  $("#eraserBtn").classList.remove("active");
+  $("#eraserBtn").onclick=()=>{
+    isErasing = !isErasing;
+    $("#eraserBtn").classList.toggle("active", isErasing);
+  };
+  $("#clearBtn").onclick=()=>{
+    drawCtx.fillStyle = bgColor;
+    drawCtx.fillRect(0,0,w,h);
+  };
+
+  const getPos = (ev)=>{
+    const rect = clone.getBoundingClientRect();
+    const p = ev.touches ? ev.touches[0] : ev;
+    return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+  };
+  const start = (ev)=>{
+    ev.preventDefault();
+    isDrawing = true;
+    const p = getPos(ev);
+    drawCtx.beginPath(); drawCtx.moveTo(p.x,p.y);
+    drawCtx.strokeStyle = isErasing ? bgColor : drawColor;
+    drawCtx.lineWidth = isErasing ? drawSize*4 : drawSize;
+    drawCtx.lineTo(p.x+0.01, p.y+0.01);
+    drawCtx.stroke();
+  };
+  const move = (ev)=>{
+    if(!isDrawing) return; ev.preventDefault();
+    const p = getPos(ev);
+    drawCtx.strokeStyle = isErasing ? bgColor : drawColor;
+    drawCtx.lineWidth = isErasing ? drawSize*4 : drawSize;
+    drawCtx.lineTo(p.x,p.y); drawCtx.stroke();
+  };
+  const end = ()=>{ isDrawing=false; };
+
+  clone.addEventListener("mousedown", start);
+  clone.addEventListener("mousemove", move);
+  clone.addEventListener("mouseup", end);
+  clone.addEventListener("mouseleave", end);
+  clone.addEventListener("touchstart", start, {passive:false});
+  clone.addEventListener("touchmove", move, {passive:false});
+  clone.addEventListener("touchend", end);
+  clone.addEventListener("touchcancel", end);
+
+  canvasReady = true;
+}
+
+let crazyTimer = null;
+function startCrazyTimer(seconds, numId, fillId, onEnd){
+  stopCrazyTimer();
+  let left = seconds;
+  const numEl = $("#"+numId);
+  const fillEl = $("#"+fillId);
+  numEl.textContent = Math.ceil(left);
+  numEl.classList.remove("urgent");
+  fillEl.style.width = "100%";
+  let lastSec = Math.ceil(left);
+  crazyTimer = setInterval(()=>{
+    left -= 0.1;
+    if(left<=0){ left=0; numEl.textContent=0; fillEl.style.width="0%"; stopCrazyTimer(); onEnd(); return; }
+    numEl.textContent = Math.ceil(left);
+    fillEl.style.width = (left/seconds*100)+"%";
+    if(left<=4) numEl.classList.add("urgent"); else numEl.classList.remove("urgent");
+    const sec = Math.ceil(left);
+    if(sec!==lastSec){ lastSec=sec; if(sec<=4) tickFastSound(); else tickSound(); }
+  },100);
+}
+function stopCrazyTimer(){ if(crazyTimer){clearInterval(crazyTimer); crazyTimer=null;} }
+
+/* =========================================================
+   FI DE RONDA / JOC
+   ========================================================= */
+function showRoundEnd(){
+  showScreen("round");
+  const list=$("#roundScores"); list.innerHTML="";
+  state.teams.forEach(tm=>{
+    const item=document.createElement("div"); item.className="score-item";
+    item.innerHTML = `
+      <div class="color-dot" style="background:${tm.color}"></div>
+      <div class="name">${tm.name}</div>
+      <div class="rnd">+${state.roundScores[tm.id]||0} ${t("pts")}</div>
+      <div class="total">${tm.total}<span class="unit">${t("pts")}</span></div>`;
+    list.appendChild(item);
+  });
+  $("#nextRoundBtn").textContent = state.round>=state.rounds ? t("gameEnd") : t("next");
+  $("#nextRoundBtn").onclick=()=>{
+    if(state.round>=state.rounds){ showGameEnd(); return; }
+    state.round++;
+    state.roundScores = {}; state.results = [];
+    startTurn();
+  };
+}
+
+function showCrazyRoundEnd(){
+  showScreen("round");
+  const list=$("#roundScores"); list.innerHTML="";
+  state.players.forEach(p=>{
+    const rnd = state.crazyRoundScores[p.id]||0;
+    const item=document.createElement("div"); item.className="score-item";
+    item.innerHTML = `
+      <div class="color-dot" style="background:${p.color}"></div>
+      <div class="name">${p.name}</div>
+      <div class="rnd">+${rnd} ${t("pts")}</div>
+      <div class="total">${p.total}<span class="unit">${t("pts")}</span></div>`;
+    list.appendChild(item);
+  });
+  state.crazyRoundScores = {};
+  $("#nextRoundBtn").textContent = state.round>state.rounds ? t("gameEnd") : t("next");
+  $("#nextRoundBtn").onclick=()=>{
+    if(state.round>state.rounds){ showGameEnd(); return; }
+    state.playerIndex = 0;
+    startCrazyTurn();
+  };
+}
+
+function showGameEnd(){
+  showScreen("end");
+  const list=$("#finalScores"); list.innerHTML="";
+  const players = state.mode==="classic" ? state.teams : state.players;
+  const max = Math.max(...players.map(p=>p.total));
+  const winners = players.filter(p=>p.total===max);
+  const sorted=[...players].sort((a,b)=>b.total-a.total);
+  sorted.forEach((p,i)=>{
+    const item=document.createElement("div"); item.className="score-item";
+    const medal = winners.length>1 ? (p.total===max?"🏆 ":"") : (i===0?"🏆 ":"");
+    item.innerHTML = `
+      <div class="color-dot" style="background:${p.color}"></div>
+      <div class="name">${medal}${p.name}</div>
+      <div class="total">${p.total}<span class="unit">${t("pts")}</span></div>`;
+    list.appendChild(item);
+  });
+  const title=$("#screen-end .big-title");
+  title.textContent = winners.length>1 ? t("tie") : `${t("winner")}: ${winners[0].name}`;
+  $("#restartBtn").onclick=()=>{ location.reload(); };
+}
+
+/* =========================================================
+   NAVEGACIÓ I INIT
+   ========================================================= */
+function showScreen(id){
+  ["setup","select","play","round","end",
+   "crazy-pass","crazy-predraw","crazy-draw","crazy-mimic-intro","crazy-mimic","crazy-verify","crazy-reveal"
+  ].forEach(s=>{
+    $("#screen-"+s).classList.toggle("hidden", s!==id);
+  });
+  stopCrazyTimer();
+}
+function renderAll(){ renderAppLang(); renderCardLang(); renderTeams(); renderPlayers(); }
+function init(){
+  state.teams = defaultTeams();
+  state.players = defaultPlayers();
+  state.mode = "classic";
+  state.cardSeconds = 10;
+  state.drawSeconds = 15;
+  state.mimicSeconds = 10;
+  state.crazyCardLang = "ca";
+  $("#roundsInput").value = 3;
+  $("#cardTimeInput").value = 10;
+  $("#drawTimeInput").value = 15;
+  $("#mimicTimeInput").value = 10;
+  $$("#modePicker .mode-btn").forEach(x=>x.classList.toggle("chosen", x.dataset.mode==="classic"));
+  updateModeVisibility();
+  initThemeFromSystem();
+  renderAll();
+  updateFsBtn();
+  showScreen("setup");
+}
+init();
+
+document.addEventListener('dblclick', e=>e.preventDefault(), {passive:false});
+</script>
+</body>
+</html>
