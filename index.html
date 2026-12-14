@@ -87,6 +87,10 @@
   body.theme-light .color-dot{border-color:rgba(0,0,0,.15);}
   .team-row input{flex:1;}
   .del{background:var(--danger-bg); color:var(--danger-text); padding:8px 10px; border-radius:10px; font-size:13px;}
+
+  /* Botó afegir més petit */
+  .add-btn{padding:6px 10px; font-size:12px; border-radius:10px;}
+
   .mode-picker{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
   .mode-btn{padding:14px; text-align:center; background:var(--panel2); border:2px solid transparent; color:var(--text);}
   .mode-btn.chosen{border-color:var(--accent); background:var(--accent-soft); color:var(--text);}
@@ -367,7 +371,7 @@
         <div class="row">
           <strong data-i18n="teams">Equips</strong>
           <div class="grow"></div>
-          <button class="ghost" id="addTeam">+ <span data-i18n="addTeam">Afegir</span></button>
+          <button class="ghost add-btn" id="addTeam">+ <span data-i18n="addTeam">Afegir</span></button>
         </div>
         <div class="teams-list" id="teamsList"></div>
       </div>
@@ -376,12 +380,18 @@
         <div class="row">
           <strong data-i18n="players">Jugadors</strong>
           <div class="grow"></div>
-          <button class="ghost" id="addPlayer">+ <span data-i18n="addPlayer">Afegir jugador</span></button>
+          <button class="ghost add-btn" id="addPlayer">+ <span data-i18n="addPlayer">Afegir jugador</span></button>
         </div>
         <div class="teams-list" id="playersList"></div>
         <div class="slot" data-i18n="crazyMinPlayers" style="text-align:center; margin-top:6px;">
           Calen almenys 3 jugadors o equips. Es juga per torns individuals.
         </div>
+      </div>
+
+      <!-- Botó Començar mogut aquí: sota equips/jugadors, sobre configuració -->
+      <div class="row">
+        <div class="grow"></div>
+        <button class="primary" id="startBtn" data-i18n="startGame">Començar</button>
       </div>
 
       <div style="background:var(--panel3); border-radius:14px; padding:8px 12px;">
@@ -421,11 +431,6 @@
       <div class="credits">
         Creat per <a href="https://github.com/regorllm/express" target="_blank" rel="noopener noreferrer">regorllm</a>
         · <a href="https://github.com/regorllm/express" target="_blank" rel="noopener noreferrer">github.com/regorllm/express</a>
-      </div>
-
-      <div class="row">
-        <div class="grow"></div>
-        <button class="primary" id="startBtn" data-i18n="startGame">Començar</button>
       </div>
     </div>
   </div>
